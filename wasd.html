@@ -1,1 +1,1374 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ornitorenk İnternet Cafe Tycoon 3D</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#121212;color:#eee;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;min-height:0}
+#top{flex:none;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px;padding:8px 14px;background:linear-gradient(#1c1c1c,#141414);border-bottom:2px solid #4CAF50;box-shadow:0 2px 14px rgba(76,175,80,.25)}
+.brand{font-weight:900;letter-spacing:.5px;color:#FFB300;font-size:15px}
+.brand span{color:#4CAF50}
+.stats{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
+.stat{display:flex;flex-direction:column;min-width:56px}
+.stat small{color:#8a8a8a;font-size:10px;text-transform:uppercase;letter-spacing:.6px}
+.stat b{font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gold{color:#FFC107}
+.bar{height:8px;width:90px;background:#2a2a2a;border-radius:6px;overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4CAF50,#FFB300);transition:width .4s}
+#evBanner{display:none;font-size:12px;font-weight:700;color:#121212;background:#FFB300;padding:4px 10px;border-radius:20px}
+main{flex:1 1 auto;display:flex;min-height:0}
+#floor{flex:1 1 0;position:relative;min-width:0;min-height:260px;overflow:hidden;background:#121212}
+#floor canvas{position:absolute;left:0;top:0;width:100%!important;height:100%!important;display:block;outline:none}
+#panel{width:340px;flex:none;display:flex;flex-direction:column;background:#171717;border-left:1px solid #2a2a2a;min-height:0}
+#tabs{flex:none;display:flex;overflow-x:auto;background:#1a1a1a;border-bottom:1px solid #2a2a2a;scrollbar-width:none}
+#tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;background:none;border:0;border-bottom:3px solid transparent;color:#9e9e9e;padding:11px 12px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.tab.on{color:#4CAF50;border-bottom-color:#4CAF50}
+#tabBody{flex:1 1 auto;overflow-y:auto;padding:12px;min-height:0;-webkit-overflow-scrolling:touch}
+.card{background:#1f1f1f;border:1px solid #2c2c2c;border-radius:12px;padding:10px;margin-bottom:10px}
+.card h3{margin:0 0 6px;font-size:14px;color:#FFB300}
+.row{display:flex;align-items:center;gap:8px}
+.grow{flex:1;min-width:0}
+.muted{color:#8a8a8a;font-size:12px;line-height:1.4}
+.btn{background:#2b2b2b;border:1px solid #3c3c3c;color:#eee;padding:7px 10px;border-radius:9px;cursor:pointer;font-family:inherit;font-weight:600;font-size:12px;white-space:nowrap}
+.btn:active{transform:scale(.97)}
+.btn.g{background:#4CAF50;border-color:#43a047;color:#06120a}
+.btn.o{background:#FF9800;border-color:#f57c00;color:#1a0f00}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.pips{display:flex;gap:3px}
+.pips i{width:12px;height:6px;border-radius:3px;background:#333}
+.pips i.on{background:linear-gradient(90deg,#4CAF50,#FFB300)}
+.tcard{border:1px solid #2c2c2c;border-radius:10px;padding:8px;margin-bottom:8px;cursor:pointer;background:#1c1c1c}
+.tcard.sel{border-color:#FF9800;box-shadow:0 0 0 1px #FF9800 inset}
+.badge{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:700}
+.b-empty{background:#263238;color:#90a4ae}
+.b-busy{background:#1b5e20;color:#c8e6c9}
+.b-dirty{background:#4e342e;color:#ffab91}
+.b-broken{background:#7f1d1d;color:#fecaca}
+.seg{display:flex;gap:6px}
+.seg .btn.on{background:#FF9800;border-color:#f57c00;color:#1a0f00}
+#toasts{position:fixed;top:72px;right:10px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;z-index:50}
+.toast{background:rgba(28,28,28,.96);border:1px solid #4CAF50;padding:8px 12px;border-radius:10px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.5);animation:tin .25s ease-out;max-width:300px}
+@keyframes tin{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+#gl-err{display:none;position:fixed;inset:0;background:#121212;align-items:center;justify-content:center;padding:24px;text-align:center;color:#ffcc80;z-index:100;font-size:15px;line-height:1.6}
+@media (max-width:800px){
+  main{flex-direction:column}
+  #floor{flex:none;height:52vh;min-height:240px}
+  #panel{width:auto;flex:1 1 0;min-height:200px;border-left:0;border-top:1px solid #2a2a2a}
+  .stats{gap:10px}
+  .stat b{font-size:13px}
+  .bar{width:70px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <div class="brand">🥔 ORNİTORENK <span>NET CAFE 3D</span></div>
+    <div class="stats">
+      <div class="stat"><small>Bakiye</small><b id="sMoney">₺0</b></div>
+      <div class="stat"><small>Gelir/sn</small><b id="sRate" class="gold">₺0</b></div>
+      <div class="stat"><small>Sistem Gücü</small><b id="sPow">0</b></div>
+      <div class="stat"><small>Popülerlik</small><div class="bar"><i id="sPop"></i></div></div>
+      <div class="stat"><small>Puan</small><b id="sRat">⭐ —</b></div>
+      <div class="stat"><small>Zaman</small><b><span id="sDay">Gün 1</span> · <span id="sTime">06:00</span></b></div>
+    </div>
+    <div id="evBanner"></div>
+  </div>
+  <main>
+    <section id="floor"></section>
+    <aside id="panel"><nav id="tabs"></nav><div id="tabBody"></div></aside>
+  </main>
+</div>
+<div id="toasts"></div>
+<div id="gl-err">3D motoru (Three.js) yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+'use strict';
 
+/* ================= HATA GÖSTERİMİ ================= */
+const reported = {};
+function showErr(msg) {
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#3b0d0d;color:#ffcdd2;padding:10px;border-radius:10px;font:12px/1.4 monospace;white-space:pre-wrap;max-height:40vh;overflow:auto';
+  d.textContent = 'Hata: ' + msg;
+  document.body.appendChild(d);
+}
+function report(where, e) {
+  if (reported[where]) return;
+  reported[where] = true;
+  showErr(where + ': ' + (e && e.stack ? e.stack : e));
+}
+window.addEventListener('error', ev => report('genel', ev.error || ev.message));
+
+if (typeof THREE === 'undefined') {
+  const ge = document.getElementById('gl-err');
+  if (ge) ge.style.display = 'flex';
+  return;
+}
+
+/* ================= SABİTLER ================= */
+const KEY = 'ornitorenk-netcafe-3d-v2';
+const DAY_LEN = 1080, OPEN_T = 180, CLOSE_T = 1020, CLOCK = 3;
+const MAX_T = 12, MAX_Q = 8, PATIENCE = 40;
+const PO = ['cpu', 'gpu', 'ram', 'ssd', 'cs'];
+let TIME = 0, G;
+
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const money = n => '₺' + Math.floor(n).toLocaleString('tr-TR');
+const pad = n => String(n).padStart(2, '0');
+
+const PARTS = [
+  {n:'İşlemci', ic:'🧠', w:.25, t:[['Temel Çift Çekirdek',0],['Hızlı Dört Çekirdek',350],['Pro Altı Çekirdek',1200],['Ultra Sekiz Çekirdek',4000],['Efsane On Altı Çekirdek',12000]]},
+  {n:'Ekran Kartı', ic:'🎮', w:.35, t:[['Entegre Grafik',0],['Orta Sınıf Kart',500],['Oyuncu Kartı',1800],['Pro Kart',6000],['Canavar Kart',20000]]},
+  {n:'RAM', ic:'🧩', w:.15, t:[['4 GB',0],['8 GB',200],['16 GB',700],['32 GB',2200],['64 GB',7000]]},
+  {n:'Depolama', ic:'💾', w:.10, t:[['HDD',0],['SATA SSD',150],['NVMe 512 GB',500],['NVMe 1 TB',1500],['NVMe 2 TB',4500]]},
+  {n:'Kasa & Soğutma', ic:'❄️', w:.15, t:[['Plastik Kasa',0],['Hava Soğutmalı',250],['Çift Fanlı',900],['Sıvı Soğutma',3000],['RGB Sıvı Kule',9000]]},
+];
+
+const GENRES = {
+  fps:   {n:'FPS',      ic:'🎯', w:{cpu:.2,  gpu:.45, ram:.15, ssd:.05, cs:.15}},
+  moba:  {n:'MOBA',     ic:'⚔️', w:{cpu:.35, gpu:.2,  ram:.25, ssd:.1,  cs:.1}},
+  strat: {n:'Strateji', ic:'🧠', w:{cpu:.45, gpu:.1,  ram:.3,  ssd:.1,  cs:.05}},
+  race:  {n:'Yarış',    ic:'🏁', w:{cpu:.2,  gpu:.4,  ram:.1,  ssd:.15, cs:.15}},
+  indie: {n:'Indie',    ic:'🎨', w:{cpu:.2,  gpu:.2,  ram:.2,  ssd:.2,  cs:.2}},
+};
+const SKILL = {
+  Acemi: {req:18, perf:.85, ic:'🥉'},
+  Orta:  {req:35, perf:1,   ic:'🥈'},
+  Pro:   {req:55, perf:1.3, ic:'🥇'},
+};
+const TYPES = {
+  ogr: {n:'Öğrenci Kirpi',    ic:'🦔', look:'hog',   col:0x8d6e63, wt:30, mult:.8,  dur:[16,26], skill:['Acemi','Acemi','Orta'], spend:.10},
+  gam: {n:'Oyuncu',           ic:'🎮', look:'human', col:0x43a047, wt:25, mult:1,   dur:[20,34], skill:['Acemi','Orta','Orta','Pro'], spend:.15},
+  orn: {n:'Ornitorenk Gamer', ic:'🐾', look:'plat',  col:0x5c8db8, wt:20, mult:1.05,dur:[24,38], skill:['Orta','Orta','Pro'], spend:.20},
+  str: {n:'Kirpi Streamer',   ic:'📺', look:'hog',   col:0xe64a19, wt:14, mult:1.35,dur:[30,48], skill:['Orta','Pro','Pro'], spend:.30},
+  vip: {n:'VIP Ornitorenk',   ic:'👑', look:'plat',  col:0xffb300, wt:6,  mult:1.8, dur:[40,60], skill:['Pro'], spend:.45, crown:true},
+};
+const PERS = {
+  sab: {n:'Sabırlı', ic:'🧘', pat:1.5, tip:1},
+  ace: {n:'Aceleci', ic:'⏩', pat:.6,  tip:.9},
+  com: {n:'Cömert',  ic:'💸', pat:1,   tip:1.6},
+};
+const ITEMS = [
+  {n:'Armut Suyu',     ic:'🍐', p:25, c:6,  lv:1, c3:0x9ccc65},
+  {n:'Tost',           ic:'🥪', p:40, c:14, lv:2, c3:0xffcc80},
+  {n:'Enerji İçeceği', ic:'⚡', p:55, c:18, lv:3, c3:0xffee58},
+  {n:'Patates Cipsi',  ic:'🥔', p:45, c:12, lv:4, c3:0xffb74d},
+];
+const BUF_UP = [600, 2500, 7000];
+const NET = [
+  {n:'100 Mbps', s:1,    p:1},
+  {n:'500 Mbps', s:1.15, p:1.1},
+  {n:'1 Gbps',   s:1.3,  p:1.2},
+  {n:'2.5 Gbps', s:1.5,  p:1.35},
+  {n:'10 Gbps',  s:1.75, p:1.5},
+];
+const NET_UP = [500, 1800, 5000, 15000];
+const DECOR = {
+  amb:    {n:'Ambiyans Işıkları',   ic:'💡', d:'Müşteri akışı +%10 / seviye',       c:[400,1000,2600,6500,15000]},
+  neon:   {n:'Neon Tabela',         ic:'🟢', d:'Popülerlik kazanımı +%15 / seviye', c:[600,1500,4000,9000,20000]},
+  koltuk: {n:'Ergonomik Koltuklar', ic:'🪑', d:'Gelir +%5 / seviye',               c:[500,1300,3500,8000,18000]},
+};
+const STAFF = {
+  clean: {n:'Temizlikçi Kirpi',   ic:'🦔', base:900,  wage:.12, max:3, d:'Kirli masaları otomatik temizler'},
+  cash:  {n:'Kasiyer Ornitorenk', ic:'🐾', base:1400, wage:.20, max:3, d:'Otomatik en uygun eşleşme, gelir +%8'},
+  sec:   {n:'Güvenlik Kirpisi',   ic:'🛡️', base:1100, wage:.15, max:2, d:'Ceza azaltır, virüsleri otomatik temizler'},
+  tech:  {n:'Teknik Destek',      ic:'🔧', base:1700, wage:.18, max:2, d:'Çöken masaları otomatik onarır'},
+};
+const EVN = {elektrik:'⚡ Elektrik kesintisi', turnuva:'🏆 Turnuva günü', influencer:'📸 Influencer', virus:'🦠 Virüs'};
+const STATE_TXT = {empty:'Boş', busy:'Meşgul', dirty:'Kirli', broken:'Çöktü'};
+
+/* ================= DURUM ================= */
+const mkTable = () => ({ parts:[0,0,0,0,0], st:'empty', cust:null, acc:0, fcd:0, heat:0, virus:false, rt:0 });
+const fresh = () => ({
+  v:2, money:1200, pop:30, t:150, day:1, uid:1, spawnCd:3, cleanAcc:0, virAcc:0, evCd:120,
+  ev:null, dayEarn:0, tables:[mkTable(), mkTable()], queue:[], buf:1, net:0,
+  staff:{clean:0, cash:0, sec:0, tech:0}, decor:{amb:0, neon:0, koltuk:0},
+  sel:0, tab:'tables', speed:1,
+  stats:{earned:0, served:0, satSum:0, satN:0, ratSum:0, ratN:0, buffet:0},
+});
+
+/* ================= TÜRETİLMİŞ DEĞERLER ================= */
+const tPower = tb => PARTS.reduce((s, p, i) => s + p.w * (tb.parts[i] + 1) * 20, 0);
+const fitOf = (tb, g) => {
+  const w = GENRES[g].w;
+  let s = 0;
+  for (let i = 0; i < 5; i++) s += w[PO[i]] * (tb.parts[i] + 1) * 20;
+  return s;
+};
+const avgPower = () => G.tables.reduce((s, t) => s + tPower(t), 0) / G.tables.length;
+const avgRating = () => G.stats.ratN ? G.stats.ratSum / G.stats.ratN : 0;
+const incMult = () => (1 + .08 * G.staff.cash) * (1 + .05 * G.decor.koltuk);
+const popMult = () => NET[G.net].p * (1 + .15 * G.decor.neon);
+const secMult = () => Math.max(.4, 1 - .3 * G.staff.sec);
+const spd = () => NET[G.net].s;
+const throttle = h => h <= 70 ? 1 : clamp(1 - (h - 70) / 45, .55, 1);
+const crashMult = () => Math.max(.3, 1 - .35 * Math.min(2, G.staff.tech));
+const evOn = k => !!G.ev && G.ev.k === k;
+const spawnGap = () => {
+  let g = Math.max(2.5, 10 / ((.5 + G.pop / 100) * (1 + .1 * G.decor.amb)));
+  if (evOn('turnuva')) g *= .5;
+  if (evOn('influencer')) g *= .7;
+  return g;
+};
+const pOrder = t => (.12 + .07 * (G.buf - 1)) * (.8 + TYPES[t].spend * 2);
+const rateOf = tb => {
+  const c = tb.cust, T = TYPES[c.t], SK = SKILL[c.s], fit = fitOf(tb, c.g);
+  let r = (1.5 + fit * .08) * T.mult * SK.perf * incMult() * throttle(tb.heat);
+  if (tb.virus) r *= .5;
+  if (evOn('turnuva')) r *= 1.1;
+  return r;
+};
+const totalRate = () => G.tables.reduce((s, tb) => {
+  if (tb.st !== 'busy' || !tb.cust || evOn('elektrik')) return s;
+  return s + rateOf(tb);
+}, 0);
+const staffWage = () => Object.keys(STAFF).reduce((s, k) => s + G.staff[k] * STAFF[k].wage, 0);
+const weakest = tb => {
+  let b = -1, bl = 9;
+  tb.parts.forEach((l, p) => { if (l < 4 && l < bl) { bl = l; b = p; } });
+  return b;
+};
+const tableCost = () => Math.round(700 * Math.pow(1.6, G.tables.length - 2));
+const ledCol = p => p < 35 ? '#607D8B' : p < 60 ? '#4CAF50' : p < 85 ? '#FFB300' : '#FF7043';
+const selIdx = () => { if (!(G.sel >= 0 && G.sel < G.tables.length)) G.sel = 0; return G.sel; };
+
+function pickType() {
+  const ap = avgPower(), ws = {};
+  let tot = 0;
+  for (const k in TYPES) {
+    const T = TYPES[k];
+    let w = T.wt;
+    if (k === 'vip') w *= (evOn('turnuva') ? 3 : 1) * (.6 + avgRating() / 5);
+    if (k === 'str' || k === 'vip') w *= .5 + ap / 60;
+    else if (k === 'ogr') w *= Math.max(.35, 1.6 - ap / 70);
+    ws[k] = w; tot += w;
+  }
+  let r = Math.random() * tot;
+  for (const k in ws) { r -= ws[k]; if (r <= 0) return k; }
+  return 'ogr';
+}
+
+/* ================= SİMÜLASYON ================= */
+function toast(msg) {
+  const box = $('#toasts'), d = document.createElement('div');
+  d.className = 'toast'; d.textContent = msg; box.appendChild(d);
+  while (box.children.length > 4) box.firstElementChild.remove();
+  setTimeout(() => d.remove(), 2400);
+}
+function pay(c) {
+  if (G.money < c) { toast('Yetersiz bakiye'); return false; }
+  G.money -= c; return true;
+}
+function validCust(c) { return !!(c && TYPES[c.t] && GENRES[c.g] && SKILL[c.s] && PERS[c.p]); }
+
+function spawn() {
+  if (G.queue.length >= MAX_Q) { G.pop = Math.max(0, G.pop - 1); return; }
+  const t = pickType(), T = TYPES[t], p = pick(Object.keys(PERS));
+  G.queue.push({
+    id: G.uid++, t, g: pick(Object.keys(GENRES)), s: pick(T.skill), p,
+    dur: rnd(T.dur[0], T.dur[1]), pat: PATIENCE * PERS[p].pat,
+  });
+}
+
+function matchScore(tb, c) {
+  const f = fitOf(tb, c.g), req = SKILL[c.s].req;
+  return f >= req - 3 ? 1000 + TYPES[c.t].mult * SKILL[c.s].perf * 100 : f;
+}
+function bestIdx(tb) {
+  let bi = -1, bs = -Infinity;
+  G.queue.forEach((c, i) => { const s = matchScore(tb, c); if (s > bs) { bs = s; bi = i; } });
+  return bi;
+}
+function seat(tb, c) {
+  tb.st = 'busy'; tb.acc = 0; tb.fcd = 0;
+  tb.cust = {
+    id: c.id, t: c.t, g: c.g, s: c.s, p: c.p, dur: c.dur / spd(), prog: 0,
+    ord: Math.random() < pOrder(c.t) ? rnd(.2, .8) : 0,
+    earned: 0, fit: fitOf(tb, c.g), unhappy: false,
+  };
+  tb.cust.unhappy = tb.cust.fit < SKILL[c.s].req - 3;
+}
+function seatBest(tb) {
+  const qi = bestIdx(tb);
+  if (qi < 0) return null;
+  const c = G.queue.splice(qi, 1)[0];
+  seat(tb, c);
+  return tb.cust;
+}
+function manualSeat(i) {
+  if (!G.queue.length) { toast('Kuyrukta müşteri yok'); return; }
+  const c = seatBest(G.tables[i]);
+  if (c) toast(`🎯 ${TYPES[c.t].n} · ${GENRES[c.g].n} · Uyum %${Math.round(c.fit)}${c.unhappy ? ' (uyumsuz!)' : ''}`);
+}
+function autoMatch() {
+  for (const tb of G.tables) {
+    if (tb.st === 'empty' && G.queue.length) seatBest(tb);
+  }
+}
+function autoMatchAll() {
+  let n = 0;
+  for (const tb of G.tables) {
+    if (tb.st === 'empty' && G.queue.length && seatBest(tb)) n++;
+  }
+  toast(n ? `🎯 ${n} eşleşme yapıldı` : 'Eşleşecek uygun masa/müşteri yok');
+}
+function fifoSeat() {
+  for (const tb of G.tables) {
+    if (tb.st === 'empty' && G.queue.length) seat(tb, G.queue.shift());
+  }
+}
+
+function sell(i) {
+  const list = ITEMS.filter(x => x.lv <= G.buf);
+  const it = pick(list);
+  const net = it.p - it.c;
+  G.money += net; G.stats.earned += net; G.stats.buffet += net;
+  fx(i, it.ic + ' +' + money(net), '#FF9800');
+}
+
+function stars(c, crashed) {
+  if (crashed) return 1;
+  let r = 1 + 4 * clamp(c.fit / 100, 0, 1);
+  if (c.unhappy) r -= 1.5;
+  return clamp(Math.round(r), 1, 5);
+}
+
+function finish(tb, i) {
+  const c = tb.cust, PS = PERS[c.p];
+  if (!c.unhappy) {
+    const tip = Math.floor(c.earned * .12 * PS.tip * (c.s === 'Pro' ? 1.4 : 1));
+    G.money += tip; G.stats.earned += tip; G.dayEarn += tip;
+    G.pop = Math.min(100, G.pop + 1.5 * popMult());
+    fx(i, '⭐ Bahşiş ' + money(tip), '#FFD54F');
+  } else {
+    G.pop = Math.max(0, G.pop - 4 * secMult());
+    fx(i, '😠 Memnuniyetsiz', '#EF5350');
+  }
+  G.stats.served++;
+  G.stats.ratSum += stars(c, false); G.stats.ratN++;
+  G.stats.satSum += clamp(c.fit / SKILL[c.s].req, 0, 1); G.stats.satN++;
+  tb.st = Math.random() < .65 ? 'dirty' : 'empty';
+  tb.cust = null; tb.acc = 0; tb.fcd = 0;
+}
+
+function crash(tb, i) {
+  G.pop = Math.max(0, G.pop - 3 * secMult());
+  G.stats.served++;
+  G.stats.ratSum += 1; G.stats.ratN++;
+  G.stats.satN++;
+  fx(i, '💥 Çöktü!', '#EF5350');
+  toast('💥 Bir masa çöktü! Onarım gerekiyor');
+  tb.st = 'broken'; tb.cust = null; tb.acc = 0; tb.fcd = 0; tb.rt = 0; tb.virus = false;
+}
+
+function busyTick(tb, i, dt) {
+  const c = tb.cust;
+  if (!c) { tb.st = 'empty'; return; }
+  const blackout = evOn('elektrik');
+  c.fit = fitOf(tb, c.g);
+  c.unhappy = c.fit < SKILL[c.s].req - 3;
+  const gen = blackout ? 0 : (8 + tb.parts[0] * 4 + tb.parts[1] * 7 + tb.parts[2] * 1.5) * throttle(tb.heat);
+  const diss = 6 + tb.parts[4] * 7;
+  tb.heat = clamp(tb.heat + (gen - diss) * .12 * dt, 0, 100);
+  if (tb.heat >= 100 && Math.random() < dt * .25 * crashMult()) { crash(tb, i); return; }
+  if (blackout) return;
+  const inc = rateOf(tb) * dt;
+  c.prog += dt / c.dur;
+  c.earned += inc; G.money += inc; G.stats.earned += inc; G.dayEarn += inc;
+  tb.acc += inc; tb.fcd -= dt;
+  if (tb.acc >= 1 && tb.fcd <= 0) { fx(i, '+' + money(tb.acc), '#FFC107'); tb.acc = 0; tb.fcd = .6; }
+  if (c.ord > 0 && c.prog >= c.ord) { c.ord = 0; sell(i); }
+  if (c.prog >= 1) finish(tb, i);
+}
+
+function cleanTable(i) {
+  const tb = G.tables[i];
+  if (tb && tb.st === 'dirty') { tb.st = 'empty'; fx(i, '🧽 Temiz', '#80DEEA'); }
+}
+function repairTable(i, auto) {
+  const tb = G.tables[i];
+  if (!tb || tb.st !== 'broken') return;
+  if (!auto && !pay(60 + 15 * G.day)) return;
+  tb.st = 'empty'; tb.heat = 30; tb.rt = 0;
+  fx(i, '🔧 Onarıldı', '#80DEEA');
+}
+function cureVirus(i) {
+  const tb = G.tables[i];
+  if (!tb || !tb.virus) return;
+  if (pay(35)) { tb.virus = false; fx(i, '🧹 Temizlendi', '#80DEEA'); }
+}
+
+function infect() {
+  const busy = [];
+  G.tables.forEach((t, i) => { if (t.st === 'busy' && !t.virus) busy.push(i); });
+  if (!busy.length) return false;
+  for (let k = 0; k < Math.min(2, busy.length); k++) {
+    const j = Math.floor(Math.random() * busy.length);
+    const i = busy.splice(j, 1)[0];
+    G.tables[i].virus = true;
+    fx(i, '🦠 Virüs!', '#B388FF');
+  }
+  return true;
+}
+function triggerEvent() {
+  const r = Math.random();
+  if (r < .3) { G.ev = {k:'elektrik', t:10}; toast('⚡ Elektrik kesintisi! Oyunlar 10 sn durdu'); }
+  else if (r < .55) { G.ev = {k:'turnuva', t:60}; toast('🏆 Turnuva günü! Müşteri akışı arttı'); }
+  else if (r < .75) { G.ev = {k:'influencer', t:40}; G.pop = Math.min(100, G.pop + 18); toast('📸 Influencer ziyareti! Popülerlik +18'); }
+  else if (infect()) { G.ev = {k:'virus', t:4}; toast('🦠 Virüs salgını! Bazı masalar enfekte oldu'); }
+}
+
+function newDay() {
+  toast(`📅 Gün ${G.day} bitti · Kazanç ${money(G.dayEarn)}`);
+  G.day++;
+  G.dayEarn = 0;
+  const rent = 120 + 25 * G.day;
+  G.money -= rent;
+  toast(`☀️ Gün ${G.day} · Kira ${money(rent)}`);
+}
+
+function tick(dt) {
+  G.t += dt * CLOCK;
+  if (G.t >= DAY_LEN) { G.t -= DAY_LEN; newDay(); }
+  const open = G.t >= OPEN_T && G.t < CLOSE_T;
+  if (G.ev) { G.ev.t -= dt; if (G.ev.t <= 0) G.ev = null; }
+
+  if (open) {
+    G.evCd -= dt;
+    if (G.evCd <= 0) { if (!G.ev) triggerEvent(); G.evCd = rnd(90, 160); }
+    G.spawnCd -= dt;
+    if (G.spawnCd <= 0) { spawn(); G.spawnCd = spawnGap() * rnd(.8, 1.2); }
+  } else if (G.queue.length) {
+    G.queue = [];
+  }
+
+  for (let j = G.queue.length - 1; j >= 0; j--) {
+    const c = G.queue[j];
+    c.pat -= dt;
+    if (c.pat <= 0) {
+      G.queue.splice(j, 1);
+      G.pop = Math.max(0, G.pop - 2 * secMult());
+      toast('😤 Bir müşteri sıkılıp gitti');
+    }
+  }
+
+  if (G.staff.cash > 0) autoMatch(); else fifoSeat();
+
+  for (let i = 0; i < G.tables.length; i++) {
+    const tb = G.tables[i];
+    if (tb.st === 'busy') busyTick(tb, i, dt);
+  }
+
+  for (let i = 0; i < G.tables.length; i++) {
+    const tb = G.tables[i];
+    if (tb.st !== 'busy') tb.heat = Math.max(0, tb.heat - 8 * dt);
+    if (tb.st === 'broken' && G.staff.tech > 0) {
+      tb.rt += dt * G.staff.tech;
+      if (tb.rt >= 5) repairTable(i, true);
+    }
+  }
+
+  if (G.staff.sec > 0) {
+    G.virAcc += dt * G.staff.sec * .15;
+    while (G.virAcc >= 1) {
+      const vi = G.tables.findIndex(t => t.virus);
+      if (vi < 0) { G.virAcc = 1; break; }
+      G.tables[vi].virus = false; G.virAcc -= 1;
+      fx(vi, '🛡️ Virüs temizlendi', '#80DEEA');
+    }
+  }
+
+  if (G.staff.clean > 0) {
+    G.cleanAcc += dt * G.staff.clean / 6;
+    while (G.cleanAcc >= 1) {
+      const d = G.tables.findIndex(t => t.st === 'dirty');
+      if (d < 0) { G.cleanAcc = 1; break; }
+      G.tables[d].st = 'empty'; G.cleanAcc -= 1;
+      fx(d, '🧽 Temiz', '#80DEEA');
+    }
+  }
+
+  G.money -= staffWage() * dt;
+  G.pop = Math.max(0, G.pop - .02 * dt);
+}
+
+/* ================= EYLEMLER ================= */
+function buyTable() {
+  if (G.tables.length >= MAX_T) return;
+  const c = tableCost();
+  if (pay(c)) { G.tables.push(mkTable()); toast('🪑 Yeni masa kuruldu'); }
+}
+function upgrade(i, p) {
+  const tb = G.tables[i];
+  if (!tb) return;
+  const lv = tb.parts[p];
+  if (lv >= 4) return;
+  const nx = PARTS[p].t[lv + 1];
+  if (pay(nx[1])) { tb.parts[p]++; toast(`⬆ ${PARTS[p].n}: ${nx[0]}`); }
+}
+function buyBuf() {
+  if (G.buf >= 4) return;
+  if (pay(BUF_UP[G.buf - 1])) { G.buf++; toast('🍐 Büfe genişledi, yeni ürünler açıldı!'); }
+}
+function hire(k) {
+  const s = STAFF[k], c = G.staff[k];
+  if (c >= s.max) return;
+  if (pay(s.base * (c + 1))) { G.staff[k]++; toast(`${s.ic} ${s.n} işe alındı`); }
+}
+function buyNet() {
+  if (G.net >= 4) return;
+  if (pay(NET_UP[G.net])) { G.net++; toast('🌐 Bağlantı: ' + NET[G.net].n); }
+}
+function buyDeco(k) {
+  const d = DECOR[k], l = G.decor[k];
+  if (l >= 5) return;
+  if (pay(d.c[l])) { G.decor[k]++; toast(`${d.ic} ${d.n} geliştirildi`); }
+}
+
+function act(a, arg) {
+  switch (a) {
+    case 'tab':      G.tab = arg; break;
+    case 'sel':      G.sel = +arg; break;
+    case 'clean':    cleanTable(+arg); break;
+    case 'repair':   repairTable(+arg, false); break;
+    case 'cure':     cureVirus(+arg); break;
+    case 'match':    autoMatchAll(); break;
+    case 'buyTable': buyTable(); break;
+    case 'up': {
+      const [i, p] = arg.split(':').map(Number);
+      upgrade(i, p);
+      break;
+    }
+    case 'auto': {
+      const tb = G.tables[+arg];
+      const w = tb ? weakest(tb) : -1;
+      if (w >= 0) upgrade(+arg, w); else toast('Tüm parçalar maksimumda');
+      break;
+    }
+    case 'buyBuf':   buyBuf(); break;
+    case 'hire':     hire(arg); break;
+    case 'buyNet':   buyNet(); break;
+    case 'deco':     buyDeco(arg); break;
+    case 'speed':    G.speed = +arg; break;
+    case 'reset':    reset(); break;
+  }
+}
+
+function tableClick(i) {
+  const tb = G.tables[i];
+  if (!tb) return;
+  G.sel = i;
+  if (tb.st === 'broken') { repairTable(i, false); G.tab = 'hw'; }
+  else if (tb.virus) { cureVirus(i); G.tab = 'hw'; }
+  else if (tb.st === 'dirty') cleanTable(i);
+  else if (tb.st === 'empty') manualSeat(i);
+  else G.tab = 'hw';
+  renderPanel(true); renderTop(); updateLive();
+}
+
+function reset() {
+  if (!confirm('Tüm ilerleme silinecek. Emin misin?')) return;
+  try { localStorage.removeItem(KEY); } catch (e) {}
+  location.reload();
+}
+
+/* ================= KAYIT ================= */
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(G)); } catch (e) {}
+}
+function sanitizeTable(t) {
+  const tb = mkTable();
+  if (t && Array.isArray(t.parts) && t.parts.length === 5) tb.parts = t.parts.map(x => clamp(x | 0, 0, 4));
+  tb.heat = clamp(+(t && t.heat) || 0, 0, 100);
+  tb.virus = !!(t && t.virus);
+  tb.rt = +(t && t.rt) || 0;
+  if (t && t.st === 'busy' && validCust(t.cust)) {
+    const c = t.cust;
+    tb.cust = {
+      id: c.id | 0, t: c.t, g: c.g, s: c.s, p: c.p, dur: +c.dur || 25,
+      prog: clamp(+c.prog || 0, 0, 1), ord: +c.ord || 0, earned: +c.earned || 0,
+      fit: +c.fit || 0, unhappy: !!c.unhappy,
+    };
+    tb.st = 'busy';
+  } else if (t && (t.st === 'dirty' || t.st === 'broken')) {
+    tb.st = t.st;
+  }
+  return tb;
+}
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (!s || s.v !== 2) return null;
+    const f = fresh(), g = Object.assign(f, s);
+    g.staff = Object.assign(f.staff, s.staff || {});
+    for (const k in g.staff) g.staff[k] = clamp(g.staff[k] | 0, 0, STAFF[k].max);
+    g.decor = Object.assign(f.decor, s.decor || {});
+    g.stats = Object.assign(f.stats, s.stats || {});
+    g.tables = (Array.isArray(s.tables) && s.tables.length ? s.tables : f.tables).slice(0, MAX_T).map(sanitizeTable);
+    g.queue = (Array.isArray(s.queue) ? s.queue : []).filter(validCust).slice(0, MAX_Q).map(c => ({
+      id: c.id | 0, t: c.t, g: c.g, s: c.s, p: c.p, dur: +c.dur || 25, pat: clamp(+c.pat || PATIENCE, 1, PATIENCE * 2),
+    }));
+    g.sel = clamp(g.sel | 0, 0, g.tables.length - 1);
+    g.speed = [1, 2, 4].includes(+g.speed) ? +g.speed : 1;
+    g.buf = clamp(g.buf | 0, 1, 4);
+    g.net = clamp(g.net | 0, 0, 4);
+    g.ev = s.ev && s.ev.k ? { k: s.ev.k, t: +s.ev.t || 0 } : null;
+    return g;
+  } catch (e) { return null; }
+}
+
+/* ================= 3D SAHNE ================= */
+const host = $('#floor');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+host.appendChild(renderer.domElement);
+const el = renderer.domElement;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x121212);
+scene.fog = new THREE.Fog(0x121212, 48, 100);
+const camera = new THREE.PerspectiveCamera(50, 1, .1, 200);
+const UP = new THREE.Vector3(0, 1, 0);
+
+const GEO = {
+  box: new THREE.BoxGeometry(1, 1, 1),
+  desk: new THREE.BoxGeometry(2.2, .1, 1.1),
+  base: new THREE.BoxGeometry(2.0, .7, 1.0),
+  stand: new THREE.BoxGeometry(.18, .3, .18),
+  monFrame: new THREE.BoxGeometry(1.25, .78, .06),
+  screen: new THREE.PlaneGeometry(1.12, .66),
+  tower: new THREE.BoxGeometry(.5, 1, .9),
+  led: new THREE.BoxGeometry(.05, .5, .02),
+  seat: new THREE.BoxGeometry(.9, .12, .8),
+  back: new THREE.BoxGeometry(.9, .9, .12),
+  hit: new THREE.BoxGeometry(3, 2.6, 2.9),
+  sphere: new THREE.SphereGeometry(.42, 18, 14),
+  eye: new THREE.SphereGeometry(.07, 8, 6),
+  pupil: new THREE.SphereGeometry(.035, 6, 5),
+  spike: new THREE.ConeGeometry(.07, .3, 5),
+  bill: new THREE.SphereGeometry(.2, 14, 10),
+  tail: new THREE.SphereGeometry(.22, 12, 10),
+  foot: new THREE.BoxGeometry(.16, .1, .14),
+  head: new THREE.SphereGeometry(.22, 14, 12),
+  band: new THREE.TorusGeometry(.24, .035, 6, 16),
+  crown: new THREE.CylinderGeometry(.18, .22, .16, 5),
+  bar: new THREE.PlaneGeometry(1.7, .14),
+};
+const M = {
+  dark: new THREE.MeshStandardMaterial({ color: 0x161616, roughness: .8 }),
+  frame: new THREE.MeshStandardMaterial({ color: 0x0b0b0b, roughness: .5 }),
+  chair: new THREE.MeshStandardMaterial({ color: 0x262626, roughness: .9 }),
+  green: new THREE.MeshStandardMaterial({ color: 0x4CAF50, roughness: .5, emissive: 0x1b5e20 }),
+  orange: new THREE.MeshStandardMaterial({ color: 0xff9800, roughness: .5, emissive: 0x3a1d00 }),
+  gold: new THREE.MeshStandardMaterial({ color: 0xffd54f, roughness: .3, metalness: .4 }),
+  skin: new THREE.MeshStandardMaterial({ color: 0xf2c49b, roughness: .7 }),
+  spike: new THREE.MeshStandardMaterial({ color: 0x3e2723, roughness: .9 }),
+  white: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+  black: new THREE.MeshBasicMaterial({ color: 0x111111 }),
+  barBg: new THREE.MeshBasicMaterial({ color: 0x222222, transparent: true, opacity: .85 }),
+  barFill: new THREE.MeshBasicMaterial({ color: 0x4CAF50 }),
+  hit: new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
+};
+const TYPE_MAT = {};
+const typeMat = t => TYPE_MAT[t] || (TYPE_MAT[t] = new THREE.MeshStandardMaterial({ color: TYPES[t].col, roughness: .7 }));
+const GTEX = {}, GMAT = {}, STEXC = {};
+const genreTex = g => GTEX[g] || (GTEX[g] = makeTex(GENRES[g].ic, { font: '96px system-ui', w: 128, h: 128 }));
+const genreMat = g => GMAT[g] || (GMAT[g] = new THREE.SpriteMaterial({ map: genreTex(g), transparent: true, depthTest: false }));
+const statusTex = e => STEXC[e] || (STEXC[e] = makeTex(e, { font: '96px system-ui', w: 128, h: 128 }));
+
+function makeTex(text, o = {}) {
+  const w = o.w || 256, h = o.h || 64;
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const g = cv.getContext('2d');
+  if (o.bg) { g.fillStyle = o.bg; g.fillRect(0, 0, w, h); }
+  g.font = o.font || 'bold 40px system-ui';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (o.stroke) { g.lineWidth = 8; g.strokeStyle = o.stroke; g.strokeText(text, w / 2, h / 2); }
+  g.fillStyle = o.color || '#ffffff';
+  g.fillText(text, w / 2, h / 2);
+  const t = new THREE.CanvasTexture(cv);
+  t.needsUpdate = true;
+  return t;
+}
+function setSpriteText(sp, text, o = {}) {
+  if (sp.material.map && sp.material.map.dispose) sp.material.map.dispose();
+  sp.material.map = makeTex(text, o);
+  sp.material.needsUpdate = true;
+}
+function disposeSprite(sp) {
+  scene.remove(sp);
+  if (sp.material.map) sp.material.map.dispose();
+  sp.material.dispose();
+}
+function addBox(w, h, d, m, x, y, z) {
+  const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  o.position.set(x, y, z);
+  o.castShadow = true; o.receiveShadow = true;
+  scene.add(o);
+  return o;
+}
+function labelSprite(text, x, y, z, w, h) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
+  setSpriteText(s, text, { color: '#FFB300', font: 'bold 60px system-ui', w: 320, h: 80 });
+  s.scale.set(w, h, 1);
+  s.position.set(x, y, z);
+  scene.add(s);
+  return s;
+}
+
+const BUF = { lbl: null, group: new THREE.Group() };
+let lastBuf = 0;
+
+function makePlat(m, crown) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(GEO.sphere, m);
+  body.scale.set(1.5, .9, 1); body.position.y = .5; body.castShadow = true; g.add(body);
+  const tail = new THREE.Mesh(GEO.tail, m);
+  tail.scale.set(.9, .6, .8); tail.position.set(-.62, .5, 0); g.add(tail);
+  const bill = new THREE.Mesh(GEO.bill, M.orange);
+  bill.scale.set(1.4, .5, 1.1); bill.position.set(.66, .44, 0); g.add(bill);
+  for (const s of [-1, 1]) {
+    const e = new THREE.Mesh(GEO.eye, M.white); e.position.set(.5, .62, s * .2); g.add(e);
+    const p = new THREE.Mesh(GEO.pupil, M.black); p.position.set(.56, .62, s * .2); g.add(p);
+    const f = new THREE.Mesh(GEO.foot, M.orange); f.position.set(.1, .05, s * .22); g.add(f);
+  }
+  if (crown) {
+    const c = new THREE.Mesh(GEO.crown, M.gold);
+    c.position.set(.12, .98, 0); g.add(c);
+  }
+  return g;
+}
+function makeHog(m) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(GEO.sphere, m);
+  body.scale.set(1.1, .85, 1); body.position.y = .5; body.castShadow = true; g.add(body);
+  for (let k = 0; k < 10; k++) {
+    const th = k * 2.4, e = .25 + .6 * (k / 9);
+    const dir = new THREE.Vector3(Math.cos(th) * Math.cos(e), Math.sin(e), Math.sin(th) * Math.cos(e));
+    const sp = new THREE.Mesh(GEO.spike, M.spike);
+    sp.position.set(dir.x * .57, .5 + dir.y * .47, dir.z * .53);
+    sp.quaternion.setFromUnitVectors(UP, dir);
+    sp.castShadow = true;
+    g.add(sp);
+  }
+  const nose = new THREE.Mesh(GEO.pupil, M.black);
+  nose.scale.set(1.6, 1.6, 1.6); nose.position.set(.48, .45, 0); g.add(nose);
+  for (const s of [-1, 1]) {
+    const e = new THREE.Mesh(GEO.eye, M.white); e.position.set(.42, .62, s * .17); g.add(e);
+    const p = new THREE.Mesh(GEO.pupil, M.black); p.position.set(.47, .62, s * .17); g.add(p);
+  }
+  return g;
+}
+function makeHuman(m) {
+  const g = new THREE.Group();
+  for (const s of [-1, 1]) {
+    const leg = new THREE.Mesh(GEO.box, M.dark);
+    leg.scale.set(.18, .42, .2); leg.position.set(0, .21, s * .11); leg.castShadow = true; g.add(leg);
+  }
+  const body = new THREE.Mesh(GEO.box, m);
+  body.scale.set(.46, .52, .32); body.position.y = .66; body.castShadow = true; g.add(body);
+  const head = new THREE.Mesh(GEO.head, M.skin);
+  head.position.y = 1.1; head.castShadow = true; g.add(head);
+  const band = new THREE.Mesh(GEO.band, M.dark);
+  band.rotation.x = Math.PI / 2; band.position.y = 1.12; g.add(band);
+  for (const s of [-1, 1]) {
+    const e = new THREE.Mesh(GEO.pupil, M.black); e.position.set(.19, 1.12, s * .08); g.add(e);
+  }
+  return g;
+}
+function buildCustomer(c) {
+  const T = TYPES[c.t], m = typeMat(c.t);
+  const g = T.look === 'hog' ? makeHog(m) : T.look === 'plat' ? makePlat(m, !!T.crown) : makeHuman(m);
+  const sp = new THREE.Sprite(genreMat(c.g));
+  sp.scale.set(.6, .6, 1); sp.position.set(0, 1.7, 0);
+  g.add(sp);
+  scene.add(g);
+  return g;
+}
+
+function makeTableObj(idx) {
+  const g = new THREE.Group();
+  const deskMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: .7 });
+  const screenMat = new THREE.MeshBasicMaterial({ color: 0x141414 });
+  const ledMat = new THREE.MeshBasicMaterial({ color: 0x607d8b });
+  const desk = new THREE.Mesh(GEO.desk, deskMat);
+  desk.position.y = .8; desk.castShadow = true; desk.receiveShadow = true; g.add(desk);
+  const base = new THREE.Mesh(GEO.base, M.dark);
+  base.position.y = .35; base.receiveShadow = true; g.add(base);
+  const stand = new THREE.Mesh(GEO.stand, M.dark);
+  stand.position.set(0, .95, -.45); g.add(stand);
+  const frame = new THREE.Mesh(GEO.monFrame, M.frame);
+  frame.position.set(0, 1.38, -.48); frame.castShadow = true; g.add(frame);
+  const screen = new THREE.Mesh(GEO.screen, screenMat);
+  screen.position.set(0, 1.38, -.44); g.add(screen);
+  const tower = new THREE.Mesh(GEO.tower, M.dark);
+  tower.position.set(1, 1.3, -.2); tower.castShadow = true; g.add(tower);
+  const led = new THREE.Mesh(GEO.led, ledMat);
+  led.position.set(1, 1.3, .26); g.add(led);
+  const chair = new THREE.Group();
+  chair.position.z = .98;
+  const pole = new THREE.Mesh(GEO.stand, M.dark);
+  pole.scale.set(1, 1.5, 1); pole.position.y = .22; chair.add(pole);
+  const seat = new THREE.Mesh(GEO.seat, M.chair);
+  seat.position.y = .5; seat.castShadow = true; chair.add(seat);
+  const back = new THREE.Mesh(GEO.back, M.chair);
+  back.position.set(0, .95, .42); back.castShadow = true; chair.add(back);
+  g.add(chair);
+  const hit = new THREE.Mesh(GEO.hit, M.hit);
+  hit.position.y = 1.3; hit.userData.ti = idx; g.add(hit);
+
+  const hud = new THREE.Group();
+  hud.add(new THREE.Mesh(GEO.bar, M.barBg));
+  const fill = new THREE.Mesh(GEO.bar, M.barFill);
+  fill.position.z = .01; hud.add(fill);
+  const label = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
+  label.scale.set(2.6, .65, 1); label.position.y = .5; hud.add(label);
+  const status = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
+  status.scale.set(.75, .75, 1); status.position.set(1.2, .5, 0); hud.add(status);
+
+  return { g, hit, hud, fill, label, status, deskMat, screenMat, ledMat, labelKey: '', statusKey: '' };
+}
+
+function buildRoom() {
+  scene.add(new THREE.HemisphereLight(0xcdeccd, 0x101010, .75));
+  const sun = new THREE.DirectionalLight(0xffffff, .9);
+  sun.position.set(6, 22, 14);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  const sc = sun.shadow.camera;
+  sc.left = -24; sc.right = 24; sc.top = 24; sc.bottom = -24; sc.near = 1; sc.far = 80;
+  sc.updateProjectionMatrix();
+  scene.add(sun);
+  const neon = new THREE.PointLight(0x4CAF50, 1.1, 26, 1.4);
+  neon.position.set(0, 5, -8);
+  scene.add(neon);
+
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(44, 34), new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: .95 }));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  const grid = new THREE.GridHelper(40, 40, 0x2e2e2e, 0x1f1f1f);
+  grid.position.y = .01; scene.add(grid);
+
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(44, 7, .6), new THREE.MeshStandardMaterial({ color: 0x161616, roughness: .9 }));
+  wall.position.set(0, 3.5, -11.3); wall.receiveShadow = true; scene.add(wall);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(11, 2.75), new THREE.MeshBasicMaterial({
+    map: makeTex('ORNİTORENK NET CAFE', { color: '#4CAF50', font: 'bold 84px system-ui', w: 1024, h: 256 }), transparent: true,
+  }));
+  sign.position.set(0, 4.8, -11); scene.add(sign);
+
+  addBox(4, 1.1, 1.3, M.dark, -10, .55, -5.5);
+  addBox(4.1, .08, 1.4, M.green, -10, 1.12, -5.5);
+  labelSprite('KASA', -10, 2.1, -5.5, 2.2, .55);
+  const own = makePlat(new THREE.MeshStandardMaterial({ color: 0x4FC3F7, roughness: .7 }), false);
+  const apron = new THREE.Mesh(GEO.box, M.green);
+  apron.scale.set(.5, .6, .9); apron.position.set(.42, .45, 0); own.add(apron);
+  own.position.set(-10, 0, -7); own.rotation.y = -Math.PI / 2;
+  scene.add(own);
+
+  addBox(3.8, 1.1, 1.3, M.dark, 10, .55, -5.5);
+  addBox(3.9, .08, 1.4, M.orange, 10, 1.12, -5.5);
+  BUF.lbl = labelSprite('BÜFE', 10, 2.1, -5.5, 2.2, .55);
+  BUF.group.position.set(10, 1.2, -5.5);
+  scene.add(BUF.group);
+
+  addBox(.35, 3, 2.6, M.dark, -13.2, 1.5, 6.8);
+  labelSprite('GİRİŞ', -13.2, 3.4, 6.8, 2.2, .55);
+}
+
+function syncShop() {
+  if (G.buf === lastBuf) return;
+  lastBuf = G.buf;
+  setSpriteText(BUF.lbl, 'BÜFE · Lv' + G.buf, { color: '#FFB300', font: 'bold 60px system-ui', w: 320, h: 80 });
+  while (BUF.group.children.length) BUF.group.remove(BUF.group.children[0]);
+  ITEMS.filter(it => it.lv <= G.buf).forEach((it, k) => {
+    const b = new THREE.Mesh(GEO.box, new THREE.MeshStandardMaterial({ color: it.c3, roughness: .5 }));
+    b.scale.set(.45, .35, .45);
+    b.position.set(-1.2 + k * .8, .2, 0);
+    b.castShadow = true;
+    BUF.group.add(b);
+  });
+}
+
+/* ================= MASA YERLEŞİMİ ================= */
+let TPOS = [];
+const TB3D = [];
+const DOOR = { x: -12.4, z: 6.8 };
+const qWorld = i => ({ x: -11.1 + (i % 2) * 1.1, z: -.5 + Math.floor(i / 2) * 1.3 });
+const seatWorld = i => ({ x: TPOS[i].x, z: TPOS[i].z + .98 });
+
+function layout3D() {
+  const n = G.tables.length;
+  const ax0 = -6.5, ax1 = 7.5, az0 = -8.2, az1 = 5.8;
+  const aw = ax1 - ax0, ad = az1 - az0;
+  let cols = 1, best = -1;
+  for (let c = 1; c <= n; c++) {
+    const r = Math.ceil(n / c);
+    const s = Math.min((aw / c) / 3.2, (ad / r) / 3);
+    if (s > best) { best = s; cols = c; }
+  }
+  const rows = Math.ceil(n / cols), cw = aw / cols, cd = ad / rows;
+  TPOS = [];
+  for (let i = 0; i < n; i++) {
+    TPOS.push({ x: ax0 + (i % cols + .5) * cw, z: az0 + (Math.floor(i / cols) + .5) * cd });
+  }
+}
+function ensureTableObjs() {
+  while (TB3D.length < G.tables.length) {
+    const o = makeTableObj(TB3D.length);
+    scene.add(o.g); scene.add(o.hud);
+    TB3D.push(o);
+  }
+}
+
+function setLabel(o, text) {
+  if (o.labelKey === text) return;
+  o.labelKey = text;
+  setSpriteText(o.label, text, { color: '#FFB300', font: 'bold 40px system-ui', w: 320, h: 80, bg: 'rgba(18,18,18,.8)' });
+}
+function setStatus(o, em) {
+  if (o.statusKey === em) return;
+  o.statusKey = em;
+  o.status.visible = !!em;
+  if (em) { o.status.material.map = statusTex(em); o.status.material.needsUpdate = true; }
+}
+
+function syncTables() {
+  for (let i = 0; i < G.tables.length; i++) {
+    const tb = G.tables[i], o = TB3D[i], tp = TPOS[i];
+    if (!o || !tp) continue;
+    o.g.position.set(tp.x, 0, tp.z);
+    o.hud.position.set(tp.x, 2.7, tp.z);
+    o.hud.quaternion.copy(camera.quaternion);
+    o.deskMat.color.setHex(tb.st === 'dirty' ? 0x5d4037 : 0x2a2a2a);
+    const sc = o.screenMat.color;
+    if (tb.st === 'busy') {
+      const k = .8 + .2 * Math.sin(TIME * 4 + i);
+      if (tb.virus) sc.setRGB(.55 * k, .75 * k, .15); else sc.setRGB(.1 * k, .5 * k, .2);
+    } else if (tb.st === 'broken') {
+      const k = Math.sin(TIME * 14) > 0 ? .9 : .3;
+      sc.setRGB(k * .6, .08, .08);
+    } else if (tb.st === 'dirty') {
+      sc.setRGB(.22, .12, .06);
+    } else {
+      sc.setRGB(.08, .08, .09);
+    }
+    o.ledMat.color.set(ledCol(tPower(tb)));
+    const prog = tb.st === 'busy' && tb.cust ? clamp(tb.cust.prog, 0, 1) : 0;
+    o.fill.visible = prog > 0;
+    o.fill.scale.x = Math.max(.001, prog);
+    o.fill.position.x = -.85 * (1 - prog);
+    setLabel(o, `MASA ${i + 1} · ⚡${Math.round(tPower(tb))}`);
+    const em = tb.st === 'broken' ? '💥'
+      : tb.st === 'dirty' ? '🧽'
+      : tb.virus ? '🦠'
+      : (tb.st === 'busy' && tb.heat > 70) ? '🔥'
+      : (tb.st === 'busy' && tb.cust && tb.cust.unhappy) ? '😠' : '';
+    setStatus(o, em);
+  }
+}
+
+/* ================= KARAKTERLER ================= */
+const VIS = new Map();
+function syncChars(rdt) {
+  const want = new Map();
+  G.queue.forEach((c, i) => {
+    const p = qWorld(i);
+    want.set(c.id, { c, x: p.x, z: p.z, seated: false });
+  });
+  G.tables.forEach((tb, i) => {
+    if (tb.st === 'busy' && tb.cust && TPOS[i]) {
+      const s = seatWorld(i);
+      want.set(tb.cust.id, { c: tb.cust, x: s.x, z: s.z, seated: true });
+    }
+  });
+
+  for (const [id, w] of want) {
+    let v = VIS.get(id);
+    if (!v) {
+      const g = buildCustomer(w.c);
+      v = { g, x: DOOR.x, z: DOOR.z, tx: DOOR.x, tz: DOOR.z, out: 0, seated: false, rot: -Math.PI / 2 };
+      g.position.set(v.x, 0, v.z);
+      VIS.set(id, v);
+    }
+    v.tx = w.x; v.tz = w.z; v.seated = w.seated; v.out = 0;
+  }
+  for (const [id, v] of VIS) {
+    if (want.has(id)) continue;
+    v.tx = DOOR.x; v.tz = DOOR.z; v.seated = false; v.out += rdt;
+    if (v.out > 3 || Math.hypot(v.x - DOOR.x, v.z - DOOR.z) < .4) {
+      disposeGroup(v.g);
+      VIS.delete(id);
+    }
+  }
+
+  const k = 1 - Math.exp(-rdt * 5);
+  for (const v of VIS.values()) {
+    const dx = v.tx - v.x, dz = v.tz - v.z, d = Math.hypot(dx, dz);
+    v.x += dx * k; v.z += dz * k;
+    const lift = v.seated ? .32 : 0;
+    v.g.position.set(v.x, lift + (d > .08 ? Math.abs(Math.sin(TIME * 12)) * .1 : 0), v.z);
+    if (v.seated) v.rot = Math.PI / 2;
+    else if (d > .08) v.rot = Math.atan2(-dz, dx);
+    v.g.rotation.y = v.rot;
+  }
+}
+function disposeGroup(g) {
+  scene.remove(g);
+}
+
+/* ================= EFEKTLER ================= */
+const FLOATS = [];
+function floatText(i, text, color) {
+  const tp = TPOS[i];
+  if (!tp) return;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: makeTex(text, { color, font: 'bold 44px system-ui', w: 320, h: 80, stroke: 'rgba(0,0,0,.85)' }),
+    transparent: true, depthTest: false,
+  }));
+  sp.scale.set(2.6, .65, 1);
+  sp.position.set(tp.x + rnd(-.5, .5), 3.1, tp.z);
+  sp.renderOrder = 20;
+  scene.add(sp);
+  FLOATS.push({ sp, age: 0 });
+  if (FLOATS.length > 40) disposeSprite(FLOATS.shift().sp);
+}
+function fx(i, text, col) { floatText(i, text, col); }
+function syncFloats(rdt) {
+  for (let j = FLOATS.length - 1; j >= 0; j--) {
+    const f = FLOATS[j];
+    f.age += rdt;
+    f.sp.position.y += rdt * 1.2;
+    f.sp.material.opacity = clamp(1 - f.age / 1.6, 0, 1);
+    if (f.age > 1.6) { disposeSprite(f.sp); FLOATS.splice(j, 1); }
+  }
+}
+
+/* ================= KAMERA VE GİRDİ ================= */
+const orbit = { yaw: 0, elev: .85, zoom: 1 };
+const TGT = new THREE.Vector3(0, 0, -1.2);
+function updateCamera() {
+  const base = Math.max(30, 34.3 / Math.max(.45, camera.aspect));
+  const r = base * orbit.zoom, ce = Math.cos(orbit.elev);
+  camera.position.set(
+    TGT.x + r * ce * Math.sin(orbit.yaw),
+    TGT.y + r * Math.sin(orbit.elev),
+    TGT.z + r * ce * Math.cos(orbit.yaw)
+  );
+  camera.lookAt(TGT);
+}
+function resize() {
+  const w = Math.max(200, host.clientWidth), h = Math.max(200, host.clientHeight);
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const ptrs = new Map();
+let drag = null, pinchD = 0;
+const pinchDist = () => {
+  const v = [...ptrs.values()];
+  return v.length < 2 ? 0 : Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y);
+};
+el.style.touchAction = 'none';
+el.addEventListener('pointerdown', e => {
+  try { el.setPointerCapture(e.pointerId); } catch (err) {}
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 1) drag = { x: e.clientX, y: e.clientY, moved: false };
+  else if (drag) drag.moved = true;
+  if (ptrs.size === 2) pinchD = pinchDist();
+});
+el.addEventListener('pointermove', e => {
+  const p = ptrs.get(e.pointerId);
+  if (!p) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y;
+  p.x = e.clientX; p.y = e.clientY;
+  if (ptrs.size === 1 && drag) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) drag.moved = true;
+    if (drag.moved) {
+      orbit.yaw -= dx * .008;
+      orbit.elev = clamp(orbit.elev - dy * .004, .45, 1.35);
+    }
+  } else if (ptrs.size === 2) {
+    const d = pinchDist();
+    if (pinchD > 0 && d > 0) orbit.zoom = clamp(orbit.zoom * pinchD / d, .55, 1.7);
+    pinchD = d;
+  }
+});
+function endPtr(e, cancel) {
+  const single = !cancel && ptrs.size === 1 && drag && !drag.moved;
+  ptrs.delete(e.pointerId);
+  if (single) pickAt(e.clientX, e.clientY);
+  if (ptrs.size === 0) drag = null;
+  if (ptrs.size < 2) pinchD = 0;
+}
+el.addEventListener('pointerup', e => endPtr(e, false));
+el.addEventListener('pointercancel', e => endPtr(e, true));
+el.addEventListener('wheel', e => {
+  orbit.zoom = clamp(orbit.zoom * (e.deltaY > 0 ? 1.08 : .92), .55, 1.7);
+  e.preventDefault();
+}, { passive: false });
+
+function pickAt(x, y) {
+  const r = el.getBoundingClientRect();
+  ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObjects(TB3D.map(o => o.hit), false);
+  if (hits.length) tableClick(hits[0].object.userData.ti);
+}
+
+/* ================= PANEL ================= */
+const TABS = [['tables','🏢 Masalar'],['hw','🖥️ Donanım'],['buf','🍐 Büfe'],['staff','👥 Personel'],['deco','🛠️ Mekan'],['set','⚙️ Ayarlar']];
+let lastSig = '';
+let panelDown = false;
+
+function queueHTML() {
+  if (!G.queue.length) return `<div class="card"><h3>Kuyruk</h3><div class="muted">Kuyrukta müşteri yok.</div></div>`;
+  let h = `<div class="card"><h3>Kuyruk · ${G.queue.length}</h3>`;
+  G.queue.slice(0, 8).forEach(c => {
+    const T = TYPES[c.t], GN = GENRES[c.g], SK = SKILL[c.s], PS = PERS[c.p];
+    h += `<div class="row" style="margin-top:6px"><span style="font-size:18px">${T.ic}</span>
+      <div class="grow"><b>${T.n}</b> <span class="muted">${SK.ic} ${c.s}</span>
+      <div class="muted">${GN.ic} ${GN.n} · ${PS.ic} ${PS.n}</div></div></div>`;
+  });
+  return h + `</div>`;
+}
+
+function tablesHTML() {
+  const n = G.tables.length, c = tableCost(), full = n >= MAX_T;
+  const empty = G.tables.filter(t => t.st === 'empty').length;
+  let h = `<div class="card"><div class="row"><div class="grow"><h3>Kafe Kapasitesi</h3>
+    <div class="muted">${n}/${MAX_T} masa · Boş ${empty} · Kuyruk ${G.queue.length}/${MAX_Q}</div></div>
+    <button class="btn g" data-act="buyTable" ${full || G.money < c ? 'disabled' : ''}>${full ? 'Max' : '+ Masa ' + money(c)}</button></div>
+    <button class="btn o" style="width:100%;margin-top:8px" data-act="match" ${!G.queue.length || !empty ? 'disabled' : ''}>🎯 Akıllı Eşleştir</button>
+    <div class="muted" style="margin-top:6px">${G.staff.cash > 0
+      ? '🐾 Kasiyer en uygun eşleşmeyi otomatik yapıyor.'
+      : 'Boş masaya tıklarsan kuyruktaki en uygun müşteri oturur.'}</div></div>`;
+  h += queueHTML();
+  selIdx();
+  G.tables.forEach((tb, i) => {
+    const bd = tb.st === 'busy' ? '<span class="badge b-busy">Meşgul</span>'
+      : tb.st === 'dirty' ? '<span class="badge b-dirty">Kirli</span>'
+      : tb.st === 'broken' ? '<span class="badge b-broken">Çöktü</span>'
+      : '<span class="badge b-empty">Boş</span>';
+    const who = tb.cust ? `${TYPES[tb.cust.t].ic} ${TYPES[tb.cust.t].n} · ${GENRES[tb.cust.g].ic} ${GENRES[tb.cust.g].n}`
+      : tb.st === 'broken' ? '💥 Onarım gerekiyor'
+      : tb.st === 'dirty' ? 'Temizlik bekliyor' : 'Müşteri bekleniyor';
+    let btns = '';
+    if (tb.st === 'dirty') btns += `<button class="btn o" data-act="clean" data-arg="${i}">🧽 Temizle</button>`;
+    if (tb.st === 'broken') btns += `<button class="btn o" data-act="repair" data-arg="${i}">🔧 Onar ${money(60 + 15 * G.day)}</button>`;
+    if (tb.virus) btns += `<button class="btn o" data-act="cure" data-arg="${i}">🧹 Virüs ${money(35)}</button>`;
+    h += `<div class="tcard ${G.sel === i ? 'sel' : ''}" data-act="sel" data-arg="${i}">
+      <div class="row"><b class="grow">Masa ${i + 1}</b>${tb.virus ? '🦠' : ''}${bd}</div>
+      <div class="row muted" style="margin-top:4px"><span class="grow">${who}</span><span>⚡ ${Math.round(tPower(tb))}</span></div>
+      ${btns ? `<div class="row" style="margin-top:6px;flex-wrap:wrap">${btns}</div>` : ''}
+    </div>`;
+  });
+  return h;
+}
+
+function hwHTML() {
+  const i = selIdx(), tb = G.tables[i], p = tPower(tb), w = weakest(tb), c = tb.cust;
+  const nx = w >= 0 ? PARTS[w].t[tb.parts[w] + 1] : null;
+  const genres = Object.keys(GENRES).map(k => `${GENRES[k].ic} ${GENRES[k].n} %${Math.round(fitOf(tb, k))}`).join(' · ');
+  let h = `<div class="card"><h3>Masa ${i + 1} · Sistem Gücü ${Math.round(p)}</h3>
+    <div class="muted">Durum: ${STATE_TXT[tb.st]}${tb.virus ? ' · 🦠 Virüslü' : ''}</div>
+    <div class="muted" style="margin-top:6px">Isı %${Math.round(tb.heat)} · Performans %${Math.round(throttle(tb.heat) * 100)}</div>
+    <div class="bar" style="width:100%;margin:4px 0 10px"><i style="width:${tb.heat.toFixed(1)}%;background:linear-gradient(90deg,#4CAF50,#FFB300,#EF5350)"></i></div>
+    <div class="muted">Oyun uyumu: ${genres}</div>
+    <button class="btn g" style="width:100%;margin-top:8px" data-act="auto" data-arg="${i}" ${nx && G.money >= nx[1] ? '' : 'disabled'}>⚡ Tek Tuş Yükselt (en zayıf parça) · ${nx ? money(nx[1]) : 'Max'}</button>
+  </div>`;
+  if (c) {
+    const T = TYPES[c.t], GN = GENRES[c.g], SK = SKILL[c.s], PS = PERS[c.p];
+    h += `<div class="card"><h3>${T.ic} ${T.n}</h3>
+      <div class="muted">${GN.ic} ${GN.n} · ${SK.ic} ${c.s} (gereken uyum ${SK.req}) · ${PS.ic} ${PS.n}</div>
+      <div class="muted" style="margin-top:4px">Uyum: <b style="color:${c.unhappy ? '#EF5350' : '#4CAF50'}">%${Math.round(c.fit)}</b> ${c.unhappy ? '· Memnuniyetsiz riski' : '· Memnun'}</div>
+      <div class="muted">Kazanç ${money(c.earned)} · İlerleme %${Math.round(c.prog * 100)}</div></div>`;
+  }
+  PARTS.forEach((pt, pi) => {
+    const lv = tb.parts[pi], n2 = lv < 4 ? pt.t[lv + 1] : null;
+    h += `<div class="card">
+      <div class="row"><span style="font-size:18px">${pt.ic}</span>
+        <div class="grow"><b>${pt.n}</b> <span class="muted">%${Math.round(pt.w * 100)}</span><div class="muted">${pt.t[lv][0]}</div></div>
+        <div class="pips">${[0, 1, 2, 3, 4].map(j => `<i class="${j <= lv ? 'on' : ''}"></i>`).join('')}</div></div>
+      <button class="btn ${n2 ? 'o' : ''}" style="width:100%;margin-top:8px" data-act="up" data-arg="${i}:${pi}" ${n2 && G.money >= n2[1] ? '' : 'disabled'}>${n2 ? '⬆ ' + n2[0] + ' · ' + money(n2[1]) : '✔ Maksimum'}</button>
+    </div>`;
+  });
+  return h;
+}
+
+function bufHTML() {
+  const lv = G.buf, can = lv < 4, cost = can ? BUF_UP[lv - 1] : 0;
+  let h = `<div class="card"><div class="row"><div class="grow"><h3>Büfe · Seviye ${lv}/4</h3>
+    <div class="muted">Ortalama sipariş şansı %${Math.round(pOrder('gam') * 100)} · Her sipariş net kâr</div></div>
+    <button class="btn g" data-act="buyBuf" ${!can || G.money < cost ? 'disabled' : ''}>${can ? '⬆ ' + money(cost) : 'Max'}</button></div></div>`;
+  ITEMS.forEach(it => {
+    const ok = it.lv <= lv;
+    h += `<div class="card"><div class="row"><span style="font-size:22px">${it.ic}</span>
+      <div class="grow"><b>${it.n}</b><div class="muted">${ok
+        ? `Satış ${money(it.p)} · Maliyet ${money(it.c)} · Kâr <span class="gold">${money(it.p - it.c)}</span>`
+        : `🔒 Büfe seviye ${it.lv} gerekli`}</div></div></div></div>`;
+  });
+  return h;
+}
+
+function staffHTML() {
+  let h = `<div class="card"><h3>Personel</h3>
+    <div class="muted">Toplam maaş: <span class="gold">₺${staffWage().toFixed(2)}/sn</span></div></div>`;
+  for (const k in STAFF) {
+    const s = STAFF[k], c = G.staff[k], full = c >= s.max, cost = s.base * (c + 1);
+    h += `<div class="card"><div class="row"><span style="font-size:22px">${s.ic}</span>
+      <div class="grow"><b>${s.n}</b> <span class="muted">${c}/${s.max}</span>
+      <div class="muted">${s.d}</div><div class="muted">Maaş ₺${s.wage.toFixed(2)}/sn</div></div>
+      <button class="btn g" data-act="hire" data-arg="${k}" ${full || G.money < cost ? 'disabled' : ''}>${full ? 'Max' : 'İşe Al ' + money(cost)}</button></div></div>`;
+  }
+  return h;
+}
+
+function decoHTML() {
+  const ni = G.net, nc = ni < 4 ? NET_UP[ni] : 0;
+  let h = `<div class="card"><div class="row"><span style="font-size:22px">🌐</span>
+    <div class="grow"><b>İnternet · ${NET[ni].n}</b><div class="muted">Oyun hızı ×${NET[ni].s} · Popülerlik ×${NET[ni].p}</div></div>
+    <button class="btn g" data-act="buyNet" ${ni >= 4 || G.money < nc ? 'disabled' : ''}>${ni >= 4 ? 'Max' : '⬆ ' + money(nc)}</button></div></div>`;
+  for (const k in DECOR) {
+    const d = DECOR[k], l = G.decor[k], full = l >= 5, c = full ? 0 : d.c[l];
+    h += `<div class="card"><div class="row"><span style="font-size:22px">${d.ic}</span>
+      <div class="grow"><b>${d.n}</b> <span class="muted">Seviye ${l}/5</span><div class="muted">${d.d}</div></div>
+      <button class="btn g" data-act="deco" data-arg="${k}" ${full || G.money < c ? 'disabled' : ''}>${full ? 'Max' : '⬆ ' + money(c)}</button></div></div>`;
+  }
+  return h;
+}
+
+function setHTML() {
+  const sp = [1, 2, 4].map(s => `<button class="btn ${G.speed === s ? 'on' : ''}" data-act="speed" data-arg="${s}">${s}×</button>`).join('');
+  return `<div class="card"><h3>Oyun Hızı</h3><div class="seg">${sp}</div></div>
+    <div class="card"><h3>İstatistikler</h3>
+      <div class="row"><span class="grow muted">Toplam kazanç</span><b id="stE">—</b></div>
+      <div class="row"><span class="grow muted">Hizmet verilen müşteri</span><b id="stS">—</b></div>
+      <div class="row"><span class="grow muted">Ortalama memnuniyet</span><b id="stA">—</b></div>
+      <div class="row"><span class="grow muted">Ortalama puan</span><b id="stR">—</b></div>
+    </div>
+    <div class="card"><h3>Mekanikler</h3><div class="muted">
+      • Her müşterinin oyun türü ve seviyesi var. Masanın donanımı o oyuna uygunsa daha çok kazanç ve bahşiş gelir.<br>
+      • Isınan PC'ler performans kaybeder; ısı %100 olursa çöker. Soğutmayı yükselt.<br>
+      • Boş masaya tıkla: kuyruktaki en uygun müşteri oturur.<br>
+      • Olaylar: elektrik kesintisi, turnuva, influencer, virüs.<br>
+      • Kasiyer otomatik eşleştirir, Teknik Destek çöken masaları onarır.</div></div>
+    <div class="card"><h3>Kayıt</h3><div class="muted">İlerleme bu tarayıcıda otomatik kaydedilir.</div>
+      <button class="btn" style="width:100%;margin-top:8px;border-color:#b71c1c;color:#ff8a80" data-act="reset">⟲ Oyunu Sıfırla</button></div>`;
+}function renderPanel(force) {
+  const nav = TABS.map(([id, l]) => `<button class="tab ${G.tab === id ? 'on' : ''}" data-act="tab" data-arg="${id}">${l}</button>`).join('');
+  let body;
+  switch (G.tab) {
+    case 'hw': body = hwHTML(); break;
+    case 'buf': body = bufHTML(); break;
+    case 'staff': body = staffHTML(); break;
+    case 'deco': body = decoHTML(); break;
+    case 'set': body = setHTML(); break;
+    default: body = tablesHTML();
+  }
+  const sig = nav + body;
+  if (force || sig !== lastSig) {
+    lastSig = sig;
+    $('#tabs').innerHTML = nav;
+    $('#tabBody').innerHTML = body;
+  }
+}
+
+function renderTop() {
+  const m = $('#sMoney');
+  m.textContent = money(G.money);
+  m.style.color = G.money < 0 ? '#EF5350' : '#fff';
+  $('#sRate').textContent = '₺' + totalRate().toFixed(1) + '/sn';
+  $('#sPow').textContent = Math.round(avgPower());
+  $('#sPop').style.width = clamp(G.pop, 0, 100).toFixed(1) + '%';
+  $('#sRat').textContent = G.stats.ratN ? '⭐ ' + avgRating().toFixed(1) : '⭐ —';
+  $('#sDay').textContent = 'Gün ' + G.day;
+  const h = 6 + Math.floor(G.t / 60), mi = Math.floor(G.t % 60);
+  $('#sTime').textContent = pad(h) + ':' + pad(mi) + (G.t < OPEN_T || G.t >= CLOSE_T ? ' 🌙' : '');
+  const eb = $('#evBanner');
+  if (G.ev) { eb.style.display = 'block'; eb.textContent = `${EVN[G.ev.k]} · ${Math.ceil(G.ev.t)} sn`; }
+  else eb.style.display = 'none';
+}
+
+function updateLive() {
+  const e = $('#stE');
+  if (!e) return;
+  e.textContent = money(G.stats.earned);
+  $('#stS').textContent = G.stats.served;
+  $('#stA').textContent = G.stats.satN ? Math.round(G.stats.satSum / G.stats.satN * 100) + '%' : '—';
+  $('#stR').textContent = G.stats.ratN ? avgRating().toFixed(2) : '—';
+}
+
+let last = performance.now(), uiCd = 0, saveCd = 4, lastN = 0;
+
+G = load() || fresh();
+buildRoom();
+ensureTableObjs();
+layout3D();
+lastN = G.tables.length;
+resize();
+updateCamera();
+if ('ResizeObserver' in window) new ResizeObserver(() => resize()).observe(host);
+window.addEventListener('resize', () => resize());
+
+const panel = $('#panel');
+panel.addEventListener('pointerdown', () => { panelDown = true; });
+window.addEventListener('pointerup', () => { panelDown = false; });
+window.addEventListener('pointercancel', () => { panelDown = false; });
+panel.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]');
+  if (!t || t.disabled) return;
+  act(t.dataset.act, t.dataset.arg);
+  renderPanel(true); renderTop(); updateLive();
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+window.addEventListener('beforeunload', save);
+
+renderTop();
+renderPanel(true);
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const rdt = clamp((now - last) / 1000, 0, .1);
+  last = now;
+  TIME += rdt;
+  try {
+    let rem = rdt * G.speed;
+    while (rem > 0) { const s = Math.min(.1, rem); tick(s); rem -= s; }
+  } catch (e) { report('simülasyon', e); }
+  try {
+    if (G.tables.length !== lastN) { lastN = G.tables.length; ensureTableObjs(); layout3D(); }
+    syncShop();
+    updateCamera();
+    syncTables();
+    syncChars(rdt);
+    syncFloats(rdt);
+    renderer.render(scene, camera);
+  } catch (e) { report('3D', e); }
+  uiCd -= rdt;
+  if (uiCd <= 0) {
+    uiCd = .25;
+    try { renderTop(); if (!panelDown) renderPanel(); updateLive(); }
+    catch (e) { report('panel', e); }
+  }
+  saveCd -= rdt;
+  if (saveCd <= 0) { saveCd = 4; save(); }
+}
+requestAnimationFrame(frame);
+
+})();
+</script>
+</body>
+</html>
