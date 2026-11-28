@@ -1477,3 +1477,60 @@ function act(pi, a){
 
 cv.addEventListener('pointerdown', e => {
   e.preventDefault();
+  ensureAudio();
+  if (G.mode !== 'playing') return;
+  const r = cv.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width * W;
+  fire(PL[G.players === 2 && x > W / 2 ? 1 : 0]);
+});
+
+window.addEventListener('keydown', e => {
+  const k = e.code;
+  if (G.mode === 'menu' && /^(Digit|Numpad)[12]$/.test(k)){
+    e.preventDefault();
+    if (!e.repeat) newRun(k.endsWith('1') ? 1 : 2);
+    return;
+  }
+  if (KEYMAP[k]){
+    e.preventDefault();
+    if (!e.repeat && G.mode === 'playing'){ const [pi, a] = KEYMAP[k]; act(pi, a); }
+    return;
+  }
+  if (e.repeat) return;
+  if (k === 'KeyP' || k === 'Escape') togglePause();
+  else if (k === 'KeyM') toggleMute();
+  else if (k === 'Enter' && G.mode === 'shop' && e.target.tagName !== 'BUTTON') continueFromShop();
+}, {passive:false});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && G.mode === 'playing') togglePause();
+});
+document.addEventListener('click', e => {
+  if (e.target.tagName === 'BUTTON') e.target.blur();
+});
+
+$('btn1').onclick = () => newRun(1);
+$('btn2').onclick = () => newRun(2);
+$('btnLevels').onclick = openLevels;
+$('btnLevelsBack').onclick = () => showOv('ovMenu');
+$('btnNext').onclick = continueFromShop;
+$('btnShopMenu').onclick = goMenu;
+$('btnResume').onclick = togglePause;
+$('btnPauseMenu').onclick = goMenu;
+$('btnVictoryMenu').onclick = goMenu;
+$('hPause').onclick = togglePause;
+$('hMute').onclick = toggleMute;
+document.querySelectorAll('[data-item]').forEach(b =>
+  b.addEventListener('click', () => act(+b.dataset.p, b.dataset.item)));
+
+/* ================== BAŞLAT ================== */
+setPivots(2);
+G.objs = genLevel(1);
+G.mode = 'menu';
+showOv('ovMenu');
+requestAnimationFrame(frame);
+
+})();
+</script>
+</body>
+</html>
