@@ -215,7 +215,7 @@
             <h1>Gamer Potato Arcade</h1>
             <p class="subtitle">Arcade portalına hoş geldiniz! Oynamak istediğiniz oyunu seçin.</p>
             <div class="status-bar">
-                <span>Toplam Oyun: <strong id="totalCount">13</strong></span>
+                <span>Toplam Oyun: <strong id="totalCount">14</strong></span>
                 <span>•</span>
                 <span>Son Oynanan: <strong id="lastPlayed">Henüz yok</strong></span>
             </div>
@@ -227,131 +227,8 @@
         </div>
 
         <div class="filters">
-            <button class="filter-btn active" data-filter="all">Tümü (13)</button>
+            <button class="filter-btn active" data-filter="all">Tümü (14)</button>
             <button class="filter-btn" data-filter="fav">Favoriler ★</button>
             <button class="filter-btn" data-filter="arcade">Arcade & Aksiyon</button>
             <button class="filter-btn" data-filter="tycoon">Tycoon & Yönetim</button>
-            <button class="filter-btn" data-filter="multi">2 Kişilik & Bulmaca</button>
-        </div>
-
-        <div class="games-grid" id="gamesGrid"></div>
-        <div class="empty-msg" id="emptyMsg">Aramanıza uygun oyun bulunamadı.</div>
-
-        <footer>
-            Gamer Potato Arcade Portal • Tüm oyunlar tarayıcıda anında oynanır
-        </footer>
-    </div>
-
-    <script>
-        const games = [
-            { id: 'q', title: 'Flappy Bird', file: 'q.html', category: 'arcade', tag: 'Arcade', desc: 'Engellerin arasından süzülerek en yüksek skoru yap.' },
-            { id: 'w', title: 'Dino Oyunu', file: 'w.html', category: 'arcade', tag: 'Arcade', desc: 'Kaktüslerin üzerinden atla, hızlandıkça reflekslerini konuştur.' },
-            { id: 'e', title: 'Ornitorenk Run', file: 'e.html', category: 'arcade', tag: 'Koşu & Refleks', desc: 'Ornitorenk ile engelleri aşarak durmadan ileri koş.' },
-            { id: 'o', title: 'Ornitorenk Nehri', file: 'o.html', category: 'arcade', tag: 'Nehir Macerası', desc: 'Nehir boyunca engellerden sıyrıl ve yoluna devam et.' },
-            { id: 'a', title: 'Ornitorenk Macerası', file: 'a.html', category: 'arcade', tag: 'Platform', desc: 'Armutları topla, tuzakları geç ve macerayı tamamla.' },
-            { id: 'b', title: 'Potato Arena', file: 'b.html', category: 'arcade', tag: 'Aksiyon Arena', desc: 'Arenada rakiplerine karşı hayatta kal ve üstünlük kur.' },
-            { id: 'p', title: 'TURBO PARK', file: 'p.html', category: 'arcade', tag: '3D Sürüş', desc: 'Aracını dar alanlarda ustalıkla park et.' },
-            { id: 'n', title: 'Ornitorenk Ninja', file: 'n.html', category: 'arcade', tag: 'Aksiyon', desc: 'Ninja refleksleriyle hedefleri kes ve kombolar yap.' },
-            { id: 'wasd', title: 'Ornitorenk İnternet Cafe', file: 'wasd.html', category: 'tycoon', tag: 'Tycoon & PC Toplama', desc: 'Kendi internet kafeni kur, bilgisayar parçalarını topla ve büyüt.' },
-            { id: 'cave', title: 'Armut Madencisi', file: 'cave.html', category: 'tycoon', tag: 'Maden & Yükseltme', desc: 'Kancanı fırlat, altın armutları çek ve dükkanını geliştir.' },
-            { id: 'xox', title: 'Ornitorenk vs Kirpi', file: 'xox.html', category: 'multi', tag: '2 Kişilik XOX', desc: 'Ornitorenk ve Kirpi karşı karşıya! Üçlüyü ilk sen tamamla.' },
-            { id: 's', title: 'Satranç', file: 's.html', category: 'multi', tag: '2 Kişilik Strateji', desc: 'Klasik satranç tahtasında iki kişilik zeka mücadelesi.' },
-            { id: 'k', title: 'Ornitorenk & Kirpi', file: 'k.html', category: 'multi', tag: 'Kristal Labirent', desc: 'Labirentte kristalleri toplayarak çıkışı birlikte bulun.' }
-        ];
-
-        const grid = document.getElementById('gamesGrid');
-        const searchInput = document.getElementById('searchInput');
-        const filterBtns = document.querySelectorAll('.filter-btn');
-        const emptyMsg = document.getElementById('emptyMsg');
-        const lastPlayedEl = document.getElementById('lastPlayed');
-        const randomBtn = document.getElementById('randomBtn');
-
-        let currentFilter = 'all';
-        let favorites = JSON.parse(localStorage.getItem('gp_favorites') || '[]');
-        const savedLast = localStorage.getItem('gp_last_played');
-        if (savedLast) lastPlayedEl.textContent = savedLast;
-
-        function toggleFavorite(id) {
-            if (favorites.includes(id)) {
-                favorites = favorites.filter(f => f !== id);
-            } else {
-                favorites.push(id);
-            }
-            localStorage.setItem('gp_favorites', JSON.stringify(favorites));
-            renderGames();
-        }
-
-        function recordPlay(title) {
-            localStorage.setItem('gp_last_played', title);
-            lastPlayedEl.textContent = title;
-        }
-
-        function renderGames() {
-            const query = searchInput.value.trim().toLowerCase();
-            grid.innerHTML = '';
-
-            let filtered = games.filter(g => {
-                const matchesSearch = g.title.toLowerCase().includes(query) || g.tag.toLowerCase().includes(query) || g.desc.toLowerCase().includes(query);
-                if (!matchesSearch) return false;
-                if (currentFilter === 'fav') return favorites.includes(g.id);
-                if (currentFilter === 'all') return true;
-                return g.category === currentFilter;
-            });
-
-            // Favorileri önce göster
-            filtered.sort((a, b) => {
-                const aFav = favorites.includes(a.id) ? 1 : 0;
-                const bFav = favorites.includes(b.id) ? 1 : 0;
-                return bFav - aFav;
-            });
-
-            if (filtered.length === 0) {
-                emptyMsg.style.display = 'block';
-                return;
-            } else {
-                emptyMsg.style.display = 'none';
-            }
-
-            filtered.forEach(game => {
-                const isFav = favorites.includes(game.id);
-                const card = document.createElement('div');
-                card.className = 'game-card';
-                card.innerHTML = `
-                    <div>
-                        <div class="card-top">
-                            <span class="tag">${game.tag}</span>
-                            <button class="fav-btn ${isFav ? 'active' : ''}" title="Favorilere Ekle/Çıkar">${isFav ? '★' : '☆'}</button>
-                        </div>
-                        <div class="game-title">${game.title}</div>
-                        <p class="game-desc">${game.desc}</p>
-                    </div>
-                    <a href="${game.file}" class="btn">Oyna</a>
-                `;
-
-                card.querySelector('.fav-btn').addEventListener('click', () => toggleFavorite(game.id));
-                card.querySelector('.btn').addEventListener('click', () => recordPlay(game.title));
-                grid.appendChild(card);
-            });
-        }
-
-        filterBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                filterBtns.forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                currentFilter = btn.dataset.filter;
-                renderGames();
-            });
-        });
-
-        searchInput.addEventListener('input', renderGames);
-
-        randomBtn.addEventListener('click', () => {
-            const pick = games[Math.floor(Math.random() * games.length)];
-            recordPlay(pick.title);
-            window.location.href = pick.file;
-        });
-
-        renderGames();
-    </script>
-</body>
-</html>
+            <button class="filter-btn" data-filter="multi">2 Kiş
