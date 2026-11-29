@@ -29,7 +29,6 @@
             font-size: 2.8rem;
             color: #4CAF50;
             margin-bottom: 10px;
-            letter-spacing: 0.5px;
         }
         .subtitle {
             font-size: 1.1rem;
@@ -68,7 +67,6 @@
             font-size: 1rem;
             width: 260px;
             outline: none;
-            transition: border-color 0.2s;
         }
         .search-box:focus {
             border-color: #4CAF50;
@@ -82,7 +80,6 @@
             font-size: 0.98rem;
             font-weight: bold;
             cursor: pointer;
-            transition: background 0.2s, color 0.2s;
         }
         .random-btn:hover {
             background-color: #4CAF50;
@@ -103,13 +100,8 @@
             border-radius: 20px;
             font-size: 0.92rem;
             cursor: pointer;
-            transition: all 0.2s;
         }
-        .filter-btn:hover {
-            border-color: #4CAF50;
-            color: #ffffff;
-        }
-        .filter-btn.active {
+        .filter-btn:hover, .filter-btn.active {
             background: #4CAF50;
             color: #ffffff;
             border-color: #4CAF50;
@@ -128,12 +120,12 @@
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
         }
         .game-card:hover {
-            transform: translateY(-4px);
             border-color: #4CAF50;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+        }
+        .game-card.hidden {
+            display: none;
         }
         .card-top {
             display: flex;
@@ -153,13 +145,8 @@
             background: none;
             border: none;
             font-size: 1.3rem;
-            color: #555;
+            color: #666;
             cursor: pointer;
-            transition: color 0.2s, transform 0.2s;
-            line-height: 1;
-        }
-        .fav-btn:hover {
-            transform: scale(1.15);
         }
         .fav-btn.active {
             color: #FFD54F;
@@ -188,17 +175,9 @@
             font-weight: bold;
             text-decoration: none;
             border-radius: 8px;
-            transition: background 0.3s, transform 0.2s;
         }
         .btn:hover {
             background-color: #45a049;
-        }
-        .empty-msg {
-            text-align: center;
-            color: #888;
-            font-size: 1.1rem;
-            padding: 40px 0;
-            display: none;
         }
         footer {
             text-align: center;
@@ -214,7 +193,7 @@
             <h1>Gamer Potato Arcade</h1>
             <p class="subtitle">Arcade portalına hoş geldiniz! Oynamak istediğiniz oyunu seçin.</p>
             <div class="status-bar">
-                <span>Toplam Oyun: <strong id="totalCount">14</strong></span>
+                <span>Toplam Oyun: <strong>14</strong></span>
                 <span>•</span>
                 <span>Son Oynanan: <strong id="lastPlayed">Henüz yok</strong></span>
             </div>
@@ -222,11 +201,159 @@
 
         <div class="controls">
             <input type="text" id="searchInput" class="search-box" placeholder="Oyun ara... (örn: Ornitorenk, Cafe)">
-            <button id="randomBtn" class="random-btn">Rastgele Oyun Seç</button>
+            <button type="button" id="randomBtn" class="random-btn">Rastgele Oyun Seç</button>
         </div>
 
         <div class="filters">
-            <button class="filter-btn active" data-filter="all">Tümü (14)</button>
-            <button class="filter-btn" data-filter="fav">Favoriler ★</button>
-            <button class="filter-btn" data-filter="arcade">Arcade &amp; Aksiyon</button>
-            <button class="filter-btn" data-filter="tycoon">Tycoon &amp; Yönetim</button>
+            <button type="button" class="filter-btn active" data-filter="all">Tümü (14)</button>
+            <button type="button" class="filter-btn" data-filter="fav">Favoriler ★</button>
+            <button type="button" class="filter-btn" data-filter="arcade">Arcade &amp; Aksiyon</button>
+            <button type="button" class="filter-btn" data-filter="tycoon">Tycoon &amp; Yönetim</button>
+            <button type="button" class="filter-btn" data-filter="multi">2 Kişilik &amp; Bulmaca</button>
+        </div>
+
+        <div class="games-grid" id="gamesGrid">
+            <div class="game-card" data-id="q" data-cat="arcade" data-title="Flappy Bird">
+                <div><div class="card-top"><span class="tag">Arcade</span><button type="button" class="fav-btn">☆</button></div><div class="game-title">Flappy Bird</div><p class="game-desc">Engellerin arasından süzülerek en yüksek skoru yap.</p></div>
+                <a href="q.html" class="btn">Oyna</a>
+            </div>
+            <div class="game-card" data-id="w" data-cat="arcade" data-title="Dino Oyunu">
+                <div><div class="card-top"><span class="tag">Arcade</span><button type="button" class="fav-btn">☆</button></div><div class="game-title">Dino Oyunu</div><p class="game-desc">Kaktüslerin üzerinden atla, hızlandıkça reflekslerini konuştur.</p></div>
+                <a href="w.html" class="btn">Oyna</a>
+            </div>
+            <div class="game-card" data-id="e" data-cat="arcade" data-title="Ornitorenk Run">
+                <div><div class="card-top"><span class="tag">Koşu &amp; Refleks</span><button type="button" class="fav-btn">☆</button></div><div class="game-title">Ornitorenk Run</div><p class="game-desc">Ornitorenk ile engelleri aşarak durmadan ileri koş.</p></div>
+                <a href="e.html" class="btn">Oyna</a>
+            </div>
+            <div class="game-card" data-id="o" data-cat="arcade" data-title="Ornitorenk Nehri">
+                <div><div class="card-top"><span class="tag">Nehir Macerası</span><button type="button" class="fav-btn">☆</button></div><div class="game-title">Ornitorenk Nehri</div><p class="game-desc">Nehir boyunca engellerden sıyrıl ve yoluna devam et.</p></div>
+                <a href="o.html" class="btn">Oyna</a>
+            </div>
+            <div class="game-card" data-id="a" data-cat="arcade" data-title="Ornitorenk Macerası">
+                <div><div class="card-top"><span class="tag">Platform</span><button type="button" class="fav-btn">☆</button></div><div class="game-title">Ornitorenk Macerası</div><p class="game-desc">Armutları topla, tuzakları geç ve macerayı tamamla.</p></div>
+                <a href="a.html" class="btn">Oyna</a>
+            </div>
+            <div class="game-card" data-id="b" data-cat="arcade" data-title="Potato Arena">
+                <div><div class="card-top"><span class="tag">Aksiyon Arena</span><button type="button" class="fav-btn">☆</button></div><div class="game-title">Potato Arena</div><p class="game-desc">Arenada rakiplerine karşı hayatta kal ve üstünlük kur.</p></div>
+                <a href="b.html" class="btn">Oyna</a>
+            </div>
+            <div class="game-card" data-id="p" data-cat="arcade" data-title="TURBO PARK">
+                <div><div class="card-top"><span class="tag">3D Sürüş</span><button type="button" class="fav-btn">☆</button></div><div class="game-title">TURBO PARK</div><p class="game-desc">Aracını dar alanlarda ustalıkla park et.</p></div>
+                <a href="p.html" class="btn">Oyna</a>
+            </div>
+            <div class="game-card" data-id="n" data-cat="arcade" data-title="Ornitorenk Ninja">
+                <div><div class="card-top"><span class="tag">Aksiyon</span><button type="button" class="fav-btn">☆</button></div><div class="game-title">Ornitorenk Ninja</div><p class="game-desc">Ninja refleksleriyle hedefleri kes ve kombolar yap.</p></div>
+                <a href="n.html" class="btn">Oyna</a>
+            </div>
+            <div class="game-card" data-id="gto" data-cat="arcade" data-title="Grand Theft Ornitorenk 3D">
+                <div><div class="card-top"><span class="tag">3D Açık Dünya</span><button type="button" class="fav-btn">☆</button></div><div class="game-title">Grand Theft Ornitorenk 3D</div><p class="game-desc">Şehirde dolaş, araç kaçır, rampalardan uç ve görevleri tamamla.</p></div>
+                <a href="gto.html" class="btn">Oyna</a>
+            </div>
+            <div class="game-card" data-id="wasd" data-cat="tycoon" data-title="Ornitorenk İnternet Cafe">
+                <div><div class="card-top"><span class="tag">Tycoon &amp; PC Toplama</span><button type="button" class="fav-btn">☆</button></div><div class="game-title">Ornitorenk İnternet Cafe</div><p class="game-desc">Kendi internet kafeni kur, bilgisayar parçalarını topla ve büyüt.</p></div>
+                <a href="wasd.html" class="btn">Oyna</a>
+            </div>
+            <div class="game-card" data-id="cave" data-cat="tycoon" data-title="Armut Madencisi">
+                <div><div class="card-top"><span class="tag">Maden &amp; Yükseltme</span><button type="button" class="fav-btn">☆</button></div><div class="game-title">Armut Madencisi</div><p class="game-desc">Kancanı fırlat, altın armutları çek ve dükkanını geliştir.</p></div>
+                <a href="cave.html" class="btn">Oyna</a>
+            </div>
+            <div class="game-card" data-id="xox" data-cat="multi" data-title="Ornitorenk vs Kirpi">
+                <div><div class="card-top"><span class="tag">2 Kişilik XOX</span><button type="button" class="fav-btn">☆</button></div><div class="game-title">Ornitorenk vs Kirpi</div><p class="game-desc">Ornitorenk ve Kirpi karşı karşıya! Üçlüyü ilk sen tamamla.</p></div>
+                <a href="xox.html" class="btn">Oyna</a>
+            </div>
+            <div class="game-card" data-id="s" data-cat="multi" data-title="Satranç">
+                <div><div class="card-top"><span class="tag">2 Kişilik Strateji</span><button type="button" class="fav-btn">☆</button></div><div class="game-title">Satranç</div><p class="game-desc">Klasik satranç tahtasında iki kişilik zeka mücadelesi.</p></div>
+                <a href="s.html" class="btn">Oyna</a>
+            </div>
+            <div class="game-card" data-id="k" data-cat="multi" data-title="Ornitorenk &amp; Kirpi">
+                <div><div class="card-top"><span class="tag">Kristal Labirent</span><button type="button" class="fav-btn">☆</button></div><div class="game-title">Ornitorenk &amp; Kirpi</div><p class="game-desc">Labirentte kristalleri toplayarak çıkışı birlikte bulun.</p></div>
+                <a href="k.html" class="btn">Oyna</a>
+            </div>
+        </div>
+
+        <footer>
+            Gamer Potato Arcade Portal • Tüm oyunlar tarayıcıda anında oynanır
+        </footer>
+    </div>
+
+    <script>
+        (function () {
+            var grid = document.getElementById('gamesGrid');
+            var cards = Array.prototype.slice.call(grid.querySelectorAll('.game-card'));
+            var searchInput = document.getElementById('searchInput');
+            var filterBtns = document.querySelectorAll('.filter-btn');
+            var lastPlayedEl = document.getElementById('lastPlayed');
+            var randomBtn = document.getElementById('randomBtn');
+            var activeFilter = 'all';
+            var favs = [];
+
+            try {
+                favs = JSON.parse(localStorage.getItem('gp_favorites') || '[]');
+                var saved = localStorage.getItem('gp_last_played');
+                if (saved) lastPlayedEl.textContent = saved;
+            } catch (e) {}
+
+            function syncFavs() {
+                cards.forEach(function (card) {
+                    var id = card.getAttribute('data-id');
+                    var btn = card.querySelector('.fav-btn');
+                    var isFav = favs.indexOf(id) !== -1;
+                    btn.className = 'fav-btn' + (isFav ? ' active' : '');
+                    btn.textContent = isFav ? '★' : '☆';
+                });
+            }
+
+            function applyFilter() {
+                var q = searchInput.value.trim().toLowerCase();
+                cards.forEach(function (card) {
+                    var id = card.getAttribute('data-id');
+                    var cat = card.getAttribute('data-cat');
+                    var txt = card.textContent.toLowerCase();
+                    var okSearch = !q || txt.indexOf(q) !== -1;
+                    var okCat = activeFilter === 'all' ||
+                        (activeFilter === 'fav' && favs.indexOf(id) !== -1) ||
+                        cat === activeFilter;
+                    card.className = 'game-card' + (okSearch && okCat ? '' : ' hidden');
+                });
+            }
+
+            cards.forEach(function (card) {
+                var id = card.getAttribute('data-id');
+                var title = card.getAttribute('data-title');
+                card.querySelector('.fav-btn').addEventListener('click', function () {
+                    var idx = favs.indexOf(id);
+                    if (idx === -1) favs.push(id); else favs.splice(idx, 1);
+                    try { localStorage.setItem('gp_favorites', JSON.stringify(favs)); } catch (e) {}
+                    syncFavs();
+                    applyFilter();
+                });
+                card.querySelector('.btn').addEventListener('click', function () {
+                    try { localStorage.setItem('gp_last_played', title); } catch (e) {}
+                    lastPlayedEl.textContent = title;
+                });
+            });
+
+            filterBtns.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    filterBtns.forEach(function (b) { b.className = 'filter-btn'; });
+                    btn.className = 'filter-btn active';
+                    activeFilter = btn.getAttribute('data-filter');
+                    applyFilter();
+                });
+            });
+
+            searchInput.addEventListener('input', applyFilter);
+
+            randomBtn.addEventListener('click', function () {
+                var chosen = cards[Math.floor(Math.random() * cards.length)];
+                var title = chosen.getAttribute('data-title');
+                var href = chosen.querySelector('.btn').getAttribute('href');
+                try { localStorage.setItem('gp_last_played', title); } catch (e) {}
+                window.location.href = href;
+            });
+
+            syncFavs();
+        })();
+    </script>
+</body>
+</html>
