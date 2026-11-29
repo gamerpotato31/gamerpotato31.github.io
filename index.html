@@ -5,81 +5,353 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gamer Potato - Arcade Portal</title>
     <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
         body {
             background-color: #121212;
             color: #ffffff;
-            font-family: Arial, sans-serif;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            min-height: 100vh;
+            padding: 40px 20px 60px;
+        }
+        .container {
+            max-width: 1120px;
+            margin: 0 auto;
+        }
+        header {
             text-align: center;
-            padding-top: 60px;
+            margin-bottom: 32px;
         }
         h1 {
-            font-size: 3rem;
+            font-size: 2.8rem;
             color: #4CAF50;
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+        }
+        .subtitle {
+            font-size: 1.1rem;
+            color: #b0b0b0;
             margin-bottom: 20px;
         }
-        p {
-            font-size: 1.2rem;
-            color: #b0b0b0;
-            margin-bottom: 30px;
+        .status-bar {
+            display: inline-flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            background: #1c1c1c;
+            border: 1px solid #2c2c2c;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-size: 0.92rem;
+            color: #cccccc;
+        }
+        .status-bar span strong {
+            color: #4CAF50;
+        }
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .search-box {
+            background: #1e1e1e;
+            border: 1px solid #333;
+            color: #fff;
+            padding: 11px 16px;
+            border-radius: 8px;
+            font-size: 1rem;
+            width: 260px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .search-box:focus {
+            border-color: #4CAF50;
+        }
+        .random-btn {
+            background-color: #262626;
+            color: #4CAF50;
+            border: 1px solid #4CAF50;
+            padding: 11px 18px;
+            border-radius: 8px;
+            font-size: 0.98rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+        }
+        .random-btn:hover {
+            background-color: #4CAF50;
+            color: #ffffff;
+        }
+        .filters {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 32px;
+        }
+        .filter-btn {
+            background: #1e1e1e;
+            color: #bdbdbd;
+            border: 1px solid #333;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.92rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .filter-btn:hover {
+            border-color: #4CAF50;
+            color: #ffffff;
+        }
+        .filter-btn.active {
+            background: #4CAF50;
+            color: #ffffff;
+            border-color: #4CAF50;
+            font-weight: bold;
+        }
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 18px;
+        }
+        .game-card {
+            background: #1b1b1b;
+            border: 1px solid #2b2b2b;
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+            position: relative;
+        }
+        .game-card:hover {
+            transform: translateY(-4px);
+            border-color: #4CAF50;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+        }
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .tag {
+            font-size: 0.78rem;
+            background: #262626;
+            color: #9e9e9e;
+            padding: 4px 10px;
+            border-radius: 6px;
+            border: 1px solid #333;
+        }
+        .fav-btn {
+            background: none;
+            border: none;
+            font-size: 1.3rem;
+            color: #555;
+            cursor: pointer;
+            transition: color 0.2s, transform 0.2s;
+            line-height: 1;
+        }
+        .fav-btn:hover {
+            transform: scale(1.15);
+        }
+        .fav-btn.active {
+            color: #FFD54F;
+        }
+        .game-title {
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: #ffffff;
+            margin-bottom: 8px;
+        }
+        .game-desc {
+            font-size: 0.9rem;
+            color: #a0a0a0;
+            margin-bottom: 18px;
+            line-height: 1.4;
+            flex-grow: 1;
         }
         .btn {
-            display: inline-block;
+            display: block;
+            width: 100%;
+            text-align: center;
             background-color: #4CAF50;
             color: white;
-            padding: 15px 30px;
-            font-size: 1.2rem;
+            padding: 12px 16px;
+            font-size: 1.05rem;
+            font-weight: bold;
             text-decoration: none;
             border-radius: 8px;
             transition: background 0.3s, transform 0.2s;
-            margin: 8px;
         }
         .btn:hover {
             background-color: #45a049;
-            transform: translateY(-2px);
+        }
+        .empty-msg {
+            text-align: center;
+            color: #888;
+            font-size: 1.1rem;
+            padding: 40px 0;
+            display: none;
+        }
+        footer {
+            text-align: center;
+            margin-top: 48px;
+            color: #666;
+            font-size: 0.88rem;
         }
     </style>
 </head>
 <body>
-    <h1>Gamer Potato Ana Sayfa</h1>
-    <p>Arcade portalına hoş geldiniz! Oynamak istediğiniz oyunu seçin.</p>
-    
-    <!-- Flappy Bird (q.html) -->
-    <a href="q.html" class="btn">Flappy Bird Oyna</a>
-    
-    <!-- Chrome Dino (w.html) -->
-    <a href="w.html" class="btn">Dino Oyunu Oyna</a>
+    <div class="container">
+        <header>
+            <h1>Gamer Potato Arcade</h1>
+            <p class="subtitle">Arcade portalına hoş geldiniz! Oynamak istediğiniz oyunu seçin.</p>
+            <div class="status-bar">
+                <span>Toplam Oyun: <strong id="totalCount">13</strong></span>
+                <span>•</span>
+                <span>Son Oynanan: <strong id="lastPlayed">Henüz yok</strong></span>
+            </div>
+        </header>
 
-    <!-- Ornitorenk Run (e.html) -->
-    <a href="e.html" class="btn">Ornitorenk Run Oyna</a>
+        <div class="controls">
+            <input type="text" id="searchInput" class="search-box" placeholder="Oyun ara... (örn: Ornitorenk, Cafe)">
+            <button id="randomBtn" class="random-btn">Rastgele Oyun Seç</button>
+        </div>
 
-    <!-- Ornitorenk Nehri (o.html) -->
-    <a href="o.html" class="btn">Ornitorenk Nehri Oyna</a>
+        <div class="filters">
+            <button class="filter-btn active" data-filter="all">Tümü (13)</button>
+            <button class="filter-btn" data-filter="fav">Favoriler ★</button>
+            <button class="filter-btn" data-filter="arcade">Arcade & Aksiyon</button>
+            <button class="filter-btn" data-filter="tycoon">Tycoon & Yönetim</button>
+            <button class="filter-btn" data-filter="multi">2 Kişilik & Bulmaca</button>
+        </div>
 
-    <!-- Armut Piş / Ornitorenk Macerası (a.html) -->
-    <a href="a.html" class="btn">Ornitorenk Macerası oyna</a>
+        <div class="games-grid" id="gamesGrid"></div>
+        <div class="empty-msg" id="emptyMsg">Aramanıza uygun oyun bulunamadı.</div>
 
-    <!-- Potato Arena (b.html) -->
-    <a href="b.html" class="btn">Potato Arena Oyna</a>
+        <footer>
+            Gamer Potato Arcade Portal • Tüm oyunlar tarayıcıda anında oynanır
+        </footer>
+    </div>
 
-    <!-- Turbo Park 3D (p.html) -->
-    <a href="p.html" class="btn">TURBO PARK Oyna</a>
+    <script>
+        const games = [
+            { id: 'q', title: 'Flappy Bird', file: 'q.html', category: 'arcade', tag: 'Arcade', desc: 'Engellerin arasından süzülerek en yüksek skoru yap.' },
+            { id: 'w', title: 'Dino Oyunu', file: 'w.html', category: 'arcade', tag: 'Arcade', desc: 'Kaktüslerin üzerinden atla, hızlandıkça reflekslerini konuştur.' },
+            { id: 'e', title: 'Ornitorenk Run', file: 'e.html', category: 'arcade', tag: 'Koşu & Refleks', desc: 'Ornitorenk ile engelleri aşarak durmadan ileri koş.' },
+            { id: 'o', title: 'Ornitorenk Nehri', file: 'o.html', category: 'arcade', tag: 'Nehir Macerası', desc: 'Nehir boyunca engellerden sıyrıl ve yoluna devam et.' },
+            { id: 'a', title: 'Ornitorenk Macerası', file: 'a.html', category: 'arcade', tag: 'Platform', desc: 'Armutları topla, tuzakları geç ve macerayı tamamla.' },
+            { id: 'b', title: 'Potato Arena', file: 'b.html', category: 'arcade', tag: 'Aksiyon Arena', desc: 'Arenada rakiplerine karşı hayatta kal ve üstünlük kur.' },
+            { id: 'p', title: 'TURBO PARK', file: 'p.html', category: 'arcade', tag: '3D Sürüş', desc: 'Aracını dar alanlarda ustalıkla park et.' },
+            { id: 'n', title: 'Ornitorenk Ninja', file: 'n.html', category: 'arcade', tag: 'Aksiyon', desc: 'Ninja refleksleriyle hedefleri kes ve kombolar yap.' },
+            { id: 'wasd', title: 'Ornitorenk İnternet Cafe', file: 'wasd.html', category: 'tycoon', tag: 'Tycoon & PC Toplama', desc: 'Kendi internet kafeni kur, bilgisayar parçalarını topla ve büyüt.' },
+            { id: 'cave', title: 'Armut Madencisi', file: 'cave.html', category: 'tycoon', tag: 'Maden & Yükseltme', desc: 'Kancanı fırlat, altın armutları çek ve dükkanını geliştir.' },
+            { id: 'xox', title: 'Ornitorenk vs Kirpi', file: 'xox.html', category: 'multi', tag: '2 Kişilik XOX', desc: 'Ornitorenk ve Kirpi karşı karşıya! Üçlüyü ilk sen tamamla.' },
+            { id: 's', title: 'Satranç', file: 's.html', category: 'multi', tag: '2 Kişilik Strateji', desc: 'Klasik satranç tahtasında iki kişilik zeka mücadelesi.' },
+            { id: 'k', title: 'Ornitorenk & Kirpi', file: 'k.html', category: 'multi', tag: 'Kristal Labirent', desc: 'Labirentte kristalleri toplayarak çıkışı birlikte bulun.' }
+        ];
 
-    <!-- Ornitorenk vs Kirpi XOX (xox.html) -->
-    <a href="xox.html" class="btn">Ornitorenk vs Kirpi Oyna</a>
+        const grid = document.getElementById('gamesGrid');
+        const searchInput = document.getElementById('searchInput');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        const emptyMsg = document.getElementById('emptyMsg');
+        const lastPlayedEl = document.getElementById('lastPlayed');
+        const randomBtn = document.getElementById('randomBtn');
 
-    <!-- 2 Kişilik Satranç (s.html) -->
-    <a href="s.html" class="btn">Satranç Oyna</a>
+        let currentFilter = 'all';
+        let favorites = JSON.parse(localStorage.getItem('gp_favorites') || '[]');
+        const savedLast = localStorage.getItem('gp_last_played');
+        if (savedLast) lastPlayedEl.textContent = savedLast;
 
-    <!-- Ornitorenk Ninja (n.html) -->
-    <a href="n.html" class="btn">Ornitorenk Ninja Oyna</a>
+        function toggleFavorite(id) {
+            if (favorites.includes(id)) {
+                favorites = favorites.filter(f => f !== id);
+            } else {
+                favorites.push(id);
+            }
+            localStorage.setItem('gp_favorites', JSON.stringify(favorites));
+            renderGames();
+        }
 
-    <!-- Ornitorenk & Kirpi: Kristal Labirent (k.html) -->
-    <a href="k.html" class="btn">Ornitorenk & Kirpi Oyna</a>
+        function recordPlay(title) {
+            localStorage.setItem('gp_last_played', title);
+            lastPlayedEl.textContent = title;
+        }
 
-    <!-- Ornitorenk İnternet Cafe Tycoon (wasd.html) -->
-    <a href="wasd.html" class="btn">Ornitorenk İnternet Cafe Oyna</a>
+        function renderGames() {
+            const query = searchInput.value.trim().toLowerCase();
+            grid.innerHTML = '';
 
-    <!-- Armut Madencisi (cave.html) -->
-    <a href="cave.html" class="btn">Armut Madencisi Oyna</a>
+            let filtered = games.filter(g => {
+                const matchesSearch = g.title.toLowerCase().includes(query) || g.tag.toLowerCase().includes(query) || g.desc.toLowerCase().includes(query);
+                if (!matchesSearch) return false;
+                if (currentFilter === 'fav') return favorites.includes(g.id);
+                if (currentFilter === 'all') return true;
+                return g.category === currentFilter;
+            });
+
+            // Favorileri önce göster
+            filtered.sort((a, b) => {
+                const aFav = favorites.includes(a.id) ? 1 : 0;
+                const bFav = favorites.includes(b.id) ? 1 : 0;
+                return bFav - aFav;
+            });
+
+            if (filtered.length === 0) {
+                emptyMsg.style.display = 'block';
+                return;
+            } else {
+                emptyMsg.style.display = 'none';
+            }
+
+            filtered.forEach(game => {
+                const isFav = favorites.includes(game.id);
+                const card = document.createElement('div');
+                card.className = 'game-card';
+                card.innerHTML = `
+                    <div>
+                        <div class="card-top">
+                            <span class="tag">${game.tag}</span>
+                            <button class="fav-btn ${isFav ? 'active' : ''}" title="Favorilere Ekle/Çıkar">${isFav ? '★' : '☆'}</button>
+                        </div>
+                        <div class="game-title">${game.title}</div>
+                        <p class="game-desc">${game.desc}</p>
+                    </div>
+                    <a href="${game.file}" class="btn">Oyna</a>
+                `;
+
+                card.querySelector('.fav-btn').addEventListener('click', () => toggleFavorite(game.id));
+                card.querySelector('.btn').addEventListener('click', () => recordPlay(game.title));
+                grid.appendChild(card);
+            });
+        }
+
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                filterBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentFilter = btn.dataset.filter;
+                renderGames();
+            });
+        });
+
+        searchInput.addEventListener('input', renderGames);
+
+        randomBtn.addEventListener('click', () => {
+            const pick = games[Math.floor(Math.random() * games.length)];
+            recordPlay(pick.title);
+            window.location.href = pick.file;
+        });
+
+        renderGames();
+    </script>
 </body>
 </html>
