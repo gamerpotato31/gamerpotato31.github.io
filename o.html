@@ -23,6 +23,9 @@ p.t{font-size:12px;opacity:.7;margin:6px 0}
 .m{padding:6px 12px}#ov{overflow:auto;justify-content:flex-start;gap:6px}#ov>:first-child{margin-top:auto}#ov>:last-child{margin-bottom:auto}
 .sk{width:30px;height:30px;border-radius:50%;border:2px solid #fff;cursor:pointer;margin:0 3px;padding:0}
 .ib{border:0;border-radius:8px;background:var(--card);color:var(--fg);font-size:15px;padding:2px 8px;cursor:pointer}
+#dp,#dp2{display:none}.duo-touch #dp,.duo-touch #dp2{display:grid}#pads{display:flex;gap:24px;justify-content:center}
+#dp2{grid-template-columns:repeat(3,56px);gap:6px;margin-top:12px}#dp2 button{height:48px;border:0;border-radius:10px;background:var(--card);color:var(--fg);font-size:20px;cursor:pointer}
+#dp2 .u{grid-column:2}#dp2 .l{grid-column:1;grid-row:2}#dp2 .d{grid-column:2;grid-row:2}#dp2 .r{grid-column:3;grid-row:2}
 </style></head><body>
 <h1>🦆 Ornitorenk Nehri</h1>
 <div id="hud"><span>Skor: <b id="sc">0</b></span><span>En iyi: <b id="bs">0</b></span><span>Uzunluk: <b id="ln">3</b></span><span id="tm"></span><button id="bp" class="ib">⏸</button><button id="bm" class="ib">🔊</button></div>
@@ -154,7 +157,7 @@ C.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clie
 C.addEventListener('touchend',e=>{
   const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
   if(Math.max(Math.abs(dx),Math.abs(dy))<20)return;
-  turn(Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'d':'u'));
+  if(mode&&mode.p2)return;turn(Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'d':'u'));
 });
 M.croc={n:'Timsah Avı',d:'Bir timsah seni kovalıyor',w:1,o:0,sp:150,ac:0,cr:1};
 M.adv={n:'Macera',d:'Her 5 yemde seviye atla',w:1,o:3,sp:170,ac:0,lv:1};
@@ -180,8 +183,9 @@ function start(k){
   mode=M[k];mode.k=k;s=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];dir=V.r;q=[];obs=[];food=null;score=0;grow=0;sp=mode.sp;
   eaten=0;lvl=1;shield=0;slowU=dblU=0;pw=null;pt=[];tn=0;cr=mode.cr?{x:2,y:2,z:mode.boss?2:1}:null;won=0;
   s2=[];for(let i=0;i<mode.o;i++)addRock();if(mode.mz)maze();
-  if(mode.p2){s=[{x:10,y:14},{x:9,y:14},{x:8,y:14}];s2=[{x:10,y:5},{x:9,y:5},{x:8,y:5}];dir2=V.r;q2=[];score2=0;grow2=0;prev2=s2.map(p=>({x:p.x,y:p.y}));toast('Sen: ok tuşları · Mavi: WASD')}
+  if(mode.p2){s=[{x:10,y:14},{x:9,y:14},{x:8,y:14}];s2=[{x:10,y:5},{x:9,y:5},{x:8,y:5}];dir2=V.r;q2=[];score2=0;grow2=0;prev2=s2.map(p=>({x:p.x,y:p.y}));toast(TOUCH?'Alttaki butonlarla oyna!':'Sen: ok tuşları · Mavi: WASD')}
   newFood();ov.style.display='none';ov.dataset.p='';run=true;end=mode.t?Date.now()+mode.t*1000:0;
+  document.body.classList.toggle('duo-touch',!!(mode.p2&&TOUCH));if(mode.p2){const c2=ski==1?'#c0577e':'#3b6fb5';dp2.querySelectorAll('button').forEach(b=>{b.style.background=c2;b.style.color='#fff'});$('dp').querySelectorAll('button').forEach(b=>{b.style.background=sk.b;b.style.color='#fff'})}
   $('bs').textContent=best[k]||0;upd();snd(440,.1);loop();
 }
 function over(){
@@ -273,7 +277,7 @@ function ds2(){
   X.fillStyle='#e8a33d';X.beginPath();X.ellipse(S*.52,0,S*.36,S*.23,0,0,7);X.fill();
   X.fillStyle='#fff';[-1,1].forEach(m=>{X.beginPath();X.arc(S*.1,m*S*.24,S*.13,0,7);X.fill()});
   X.fillStyle='#111';[-1,1].forEach(m=>{X.beginPath();X.arc(S*.14,m*S*.24,S*.065,0,7);X.fill()});
-  X.restore();
+  X.restore();if(co2){const c=CO[co2];X.font=(S*c.s)+'px serif';X.textAlign='center';X.textBaseline='middle';X.fillText(c.e,P[0].x,P[0].y+c.dy*S+Math.sin(performance.now()/200+1)*1.5)}
 }
 function over(){
   run=false;const k=mode.k,nb=score>(best[k]||0),g=Math.floor(score/4);stars+=g;sv();
@@ -298,6 +302,26 @@ function menu(msg){
   ov.querySelectorAll('.m').forEach(b=>b.onclick=()=>start(b.dataset.k));
   ov.querySelectorAll('.sk').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(!un.includes(i)){if(stars<SK[i].c)return menu('Yetersiz ⭐ ('+SK[i].c+' gerekli)');stars-=SK[i].c;un.push(i)}ski=i;sk=SK[i];sv();menu(msg)});
   ov.querySelectorAll('.cb').forEach(b=>b.onclick=()=>{const i=+b.dataset.o;if(!uc.includes(i)){if(stars<CO[i].c)return menu('Yetersiz ⭐ ('+CO[i].c+' gerekli)');stars-=CO[i].c;uc.push(i)}co=i;sv();menu(msg)});
+}
+CO.push({n:'Kovboy',e:'🤠',c:45,s:.95,dy:-.6},{n:'Korsan',e:'🏴‍☠️',c:40,s:1,dy:-.6},{n:'Papağan',e:'🦜',c:55,s:.9,dy:-.6});
+let co2=0;
+try{co2=+localStorage.getItem('orco2')||0}catch(e){}
+if(!uc.includes(co2))co2=0;
+const TOUCH=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
+const dp2=$('dp').cloneNode(true);dp2.id='dp2';
+const pads=document.createElement('div');pads.id='pads';$('dp').before(pads);pads.append(dp2,$('dp'));
+dp2.querySelectorAll('button').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();turn2(b.dataset.d)}});
+$('dp').querySelectorAll('button').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();if(mode&&mode.p2)turn(b.dataset.d)}});
+function sv(){try{localStorage.setItem('orst',stars);localStorage.setItem('orun',JSON.stringify(un));localStorage.setItem('orsk',ski);localStorage.setItem('orco',co);localStorage.setItem('oruc',JSON.stringify(uc));localStorage.setItem('orco2',co2)}catch(e){}}
+function menu(msg){
+  run=false;clearTimeout(timer);document.body.classList.remove('duo-touch');ov.style.display='flex';
+  const lbl=t=>'<div style="font-size:12px;opacity:.8">'+t+'</div>';
+  const cb=(k,i,u,sel,cls)=>'<button class="'+cls+'" data-o="'+i+'" title="'+k.n+'" style="width:44px;height:42px;margin:0 2px;border-radius:10px;border:2px solid #fff;background:rgba(255,255,255,.15);cursor:pointer;font-size:17px;line-height:1.1;padding:0'+(sel?';outline:3px solid #ffd54a':'')+(u?'':';opacity:.55')+'">'+k.e+(u?'':'<br><span style="font-size:9px;color:#fff">'+k.c+'⭐</span>')+'</button>';
+  ov.innerHTML='<h2>'+(msg||'Mod seç')+'</h2>'+lbl('🛒 Market · ⭐ '+stars)+lbl('Renkler')+'<div>'+SK.map((k,i)=>{const u=un.includes(i);return '<button class="sk" data-i="'+i+'" title="'+k.n+'" style="background:'+k.b+(i==ski?';outline:3px solid #ffd54a':'')+(u?'':';opacity:.5;font-size:10px;color:#fff')+'">'+(u?'':k.c)+'</button>'}).join('')+'</div>'+lbl('Kostümler (sen)')+'<div>'+CO.map((k,i)=>cb(k,i,uc.includes(i),i==co,'cb')).join('')+'</div>'+lbl('2. oyuncu kostümü (İki Oyuncu modu)')+'<div>'+CO.map((k,i)=>uc.includes(i)?cb(k,i,1,i==co2,'cb2'):'').join('')+'</div>'+Object.keys(M).map(k=>'<button class="m" data-k="'+k+'">'+M[k].n+'<small>'+M[k].d+' · Rekor: '+(best[k]||0)+'</small></button>').join('');
+  ov.querySelectorAll('.m').forEach(b=>b.onclick=()=>start(b.dataset.k));
+  ov.querySelectorAll('.sk').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(!un.includes(i)){if(stars<SK[i].c)return menu('Yetersiz ⭐ ('+SK[i].c+' gerekli)');stars-=SK[i].c;un.push(i)}ski=i;sk=SK[i];sv();menu(msg)});
+  ov.querySelectorAll('.cb').forEach(b=>b.onclick=()=>{const i=+b.dataset.o;if(!uc.includes(i)){if(stars<CO[i].c)return menu('Yetersiz ⭐ ('+CO[i].c+' gerekli)');stars-=CO[i].c;uc.push(i)}co=i;sv();menu(msg)});
+  ov.querySelectorAll('.cb2').forEach(b=>b.onclick=()=>{co2=+b.dataset.o;sv();menu(msg)});
 }
 s=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];dir=V.r;obs=[];food={e:'🦐',x:14,y:10,p:1,g:1};draw();menu('Ornitorenk Nehri');
 </script></body></html>
