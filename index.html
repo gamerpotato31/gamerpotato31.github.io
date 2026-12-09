@@ -266,4 +266,100 @@
                 <a href="xox.html" class="btn">Oyna</a>
             </div>
             <div class="game-card" data-id="s" data-cat="multi" data-title="Satranç">
-                <div><div class="card-top"><span class="tag">2 Kişilik Strateji</span><button type="button"
+                <div><div class="card-top"><span class="tag">2 Kişilik Strateji</span><button type="button" class="fav-btn">☆</button></div><div class="game-title">Satranç</div><p class="game-desc">Klasik satranç tahtasında iki kişilik zeka mücadelesi.</p></div>
+                <a href="s.html" class="btn">Oyna</a>
+            </div>
+            <div class="game-card" data-id="k" data-cat="multi" data-title="Ornitorenk &amp; Kirpi">
+                <div><div class="card-top"><span class="tag">Kristal Labirent</span><button type="button" class="fav-btn">☆</button></div><div class="game-title">Ornitorenk &amp; Kirpi</div><p class="game-desc">Labirentte kristalleri toplayarak çıkışı birlikte bulun.</p></div>
+                <a href="k.html" class="btn">Oyna</a>
+            </div>
+        </div>
+
+        <footer>
+            Gamer Potato Arcade Portal • Tüm oyunlar tarayıcıda anında oynanır
+        </footer>
+    </div>
+
+    <script>
+        (function () {
+            var grid = document.getElementById('gamesGrid');
+            var cards = Array.prototype.slice.call(grid.querySelectorAll('.game-card'));
+            var searchInput = document.getElementById('searchInput');
+            var filterBtns = document.querySelectorAll('.filter-btn');
+            var lastPlayedEl = document.getElementById('lastPlayed');
+            var randomBtn = document.getElementById('randomBtn');
+            var activeFilter = 'all';
+            var favs = [];
+
+            try {
+                favs = JSON.parse(localStorage.getItem('gp_favorites') || '[]');
+                var saved = localStorage.getItem('gp_last_played');
+                if (saved) lastPlayedEl.textContent = saved;
+            } catch (e) {}
+
+            function syncFavs() {
+                cards.forEach(function (card) {
+                    var id = card.getAttribute('data-id');
+                    var btn = card.querySelector('.fav-btn');
+                    var isFav = favs.indexOf(id) !== -1;
+                    btn.className = 'fav-btn' + (isFav ? ' active' : '');
+                    btn.textContent = isFav ? '★' : '☆';
+                });
+            }
+
+            function applyFilter() {
+                var q = searchInput.value.trim().toLowerCase();
+                cards.forEach(function (card) {
+                    var id = card.getAttribute('data-id');
+                    var cat = card.getAttribute('data-cat');
+                    var txt = card.textContent.toLowerCase();
+                    var okSearch = !q || txt.indexOf(q) !== -1;
+                    var okCat = activeFilter === 'all' ||
+                        (activeFilter === 'fav' && favs.indexOf(id) !== -1) ||
+                        cat === activeFilter;
+                    card.className = 'game-card' + (okSearch && okCat ? '' : ' hidden');
+                });
+            }
+
+            cards.forEach(function (card) {
+                var id = card.getAttribute('data-id');
+                var title = card.getAttribute('data-title');
+                card.querySelector('.fav-btn').addEventListener('click', function () {
+                    var idx = favs.indexOf(id);
+                    if (idx === -1) favs.push(id); else favs.splice(idx, 1);
+                    try { localStorage.setItem('gp_favorites', JSON.stringify(favs)); } catch (e) {}
+                    syncFavs();
+                    applyFilter();
+                });
+                card.querySelector('.btn').addEventListener('click', function () {
+                    try { localStorage.setItem('gp_last_played', title); } catch (e) {}
+                    lastPlayedEl.textContent = title;
+                });
+            });
+
+            filterBtns.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    filterBtns.forEach(function (b) { b.className = 'filter-btn'; });
+                    btn.className = 'filter-btn active';
+                    activeFilter = btn.getAttribute('data-filter');
+                    applyFilter();
+                });
+            });
+
+            searchInput.addEventListener('input', applyFilter);
+
+            randomBtn.addEventListener('click', function () {
+                var visible = cards.filter(function (c) { return !c.classList.contains('hidden'); });
+                var pool = visible.length ? visible : cards;
+                var chosen = pool[Math.floor(Math.random() * pool.length)];
+                var title = chosen.getAttribute('data-title');
+                var href = chosen.querySelector('.btn').getAttribute('href');
+                try { localStorage.setItem('gp_last_played', title); } catch (e) {}
+                window.location.href = href;
+            });
+
+            syncFavs();
+        })();
+    </script>
+</body>
+</html>
