@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Ornitorenk Taksi 3D</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: none; }
+  html, body { height: 100%; overflow: hidden; background: #121212; color: #eee; font: 14px 'Segoe UI', Arial, sans-serif; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; }
+  .panel { position: fixed; background: rgba(18,18,18,.86); border: 1px solid #2f2f2f; border-radius: 12px; padding: 10px 14px; z-index: 5; backdrop-filter: blur(4px); }
+  #hudLeft { top: 12px; left: 12px; width: 225px; line-height: 1.6; }
+  #hudLeft b { color: #4CAF50; }
+  .label-row { display: flex; justify-content: space-between; font-size: 12px; color: #bbb; margin-top: 4px; }
+  .bar { height: 8px; background: #262626; border-radius: 4px; overflow: hidden; margin-top: 2px; }
+  .bar i { display: block; height: 100%; width: 100%; background: #4CAF50; transition: width .15s; }
+  #nitroBar { background: #ffd600; }
+  #missionBox { top: 12px; left: 50%; transform: translateX(-50%); text-align: center; min-width: 280px; max-width: 46vw; border-color: #4CAF50; }
+  #missionTitle { font-weight: 700; color: #ffd600; font-size: 15px; }
+  #missionSub { font-size: 13px; color: #ddd; margin-top: 2px; }
+  #timerText { font-size: 20px; font-weight: 800; color: #4CAF50; margin-top: 2px; }
+  #timerText.low { color: #e53935; animation: pulse .5s infinite alternate; }
+  @keyframes pulse { to { transform: scale(1.08); } }
+  #radar { position: fixed; top: 12px; right: 12px; width: 164px; height: 164px; border-radius: 50%; border: 2px solid #4CAF50; background: #111; z-index: 5; }
+  #topBtns { position: fixed; top: 184px; right: 12px; display: flex; gap: 6px; z-index: 6; }
+  .miniBtn { background: rgba(18,18,18,.88); border: 1px solid #4CAF50; color: #eee; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-weight: 700; font-size: 13px; }
+  .miniBtn:hover { background: #4CAF50; color: #121212; }
+  #toast { position: fixed; top: 24%; left: 50%; transform: translateX(-50%); font-size: 24px; font-weight: 800; text-shadow: 0 2px 10px #000; opacity: 0; transition: opacity .3s; z-index: 8; pointer-events: none; text-align: center; }
+  #hint { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); color: #aaa; text-shadow: 0 1px 4px #000; font-size: 13px; z-index: 5; pointer-events: none; }
+  #garageModal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 350px; max-width: 92vw; z-index: 15; padding: 18px; border-color: #4CAF50; }
+  #garageModal h2 { color: #4CAF50; margin-bottom: 4px; }
+  #garageCash { color: #ffd600; font-weight: 700; margin-bottom: 12px; }
+  #garageModal button { display: flex; justify-content: space-between; align-items: center; width: 100%; margin: 6px 0; padding: 10px 12px; background: #1e1e1e; color: #eee; border: 1px solid #3a3a3a; border-radius: 8px; cursor: pointer; font-size: 14px; }
+  #garageModal button:hover { border-color: #4CAF50; background: #253326; }
+  #garageModal button.close { border-color: #e53935; justify-content: center; margin-top: 10px; font-weight: 700; }
+  #overlay { position: fixed; inset: 0; background: rgba(10,10,10,.92); z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; gap: 14px; }
+  #overlay h1 { color: #4CAF50; font-size: 36px; }
+  #overlay p { max-width: 580px; line-height: 1.7; color: #ccc; }
+  #startBtn { padding: 14px 42px; font-size: 18px; font-weight: 800; background: #4CAF50; color: #121212; border: 0; border-radius: 10px; cursor: pointer; }
+  #startBtn:hover { background: #5ec262; }
+  kbd { background: #262626; border: 1px solid #444; border-radius: 4px; padding: 1px 6px; color: #ffd600; }
+  #touch { display: none; }
+  .tbtn { width: 58px; height: 58px; border-radius: 14px; background: rgba(76,175,80,.25); border: 2px solid #4CAF50; color: #fff; font-size: 20px; font-weight: 700; }
+  .dpad { position: fixed; left: 14px; bottom: 14px; display: grid; grid-template-columns: repeat(3, 58px); gap: 5px; z-index: 7; }
+  .actions { position: fixed; right: 14px; bottom: 14px; display: flex; flex-direction: column; gap: 8px; z-index: 7; }
+  .actions .tbtn { width: 84px; height: 54px; font-size: 14px; }
+  @media (pointer: coarse) { #touch { display: block; } #hint { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hudLeft" class="panel">
+  <div>💰 Bakiye: <b id="moneyText">$0</b></div>
+  <div>🚕 Yolcu: <b id="tripsText">0</b> &nbsp; ⚡ Hız: <b id="speedText">0 km/sa</b></div>
+  <div class="label-row"><span>Taksi Sağlığı</span><span id="hpVal">100%</span></div>
+  <div class="bar"><i id="hpBar"></i></div>
+  <div class="label-row"><span>Nitro</span><span id="nitroVal">100%</span></div>
+  <div class="bar"><i id="nitroBar"></i></div>
+</div>
+
+<div id="missionBox" class="panel">
+  <div id="missionTitle">Müşteri Aranıyor</div>
+  <div id="missionSub">Sarı halkaya sür ve dur!</div>
+  <div id="timerText">--</div>
+</div>
+
+<canvas id="radar" width="164" height="164"></canvas>
+<div id="topBtns">
+  <button id="btnGarage" class="miniBtn">🔧 Garaj (G)</button>
+  <button id="btnMute" class="miniBtn">🔊</button>
+  <a href="index.html" class="miniBtn" style="text-decoration:none">🏠 Portal</a>
+</div>
+
+<div id="toast"></div>
+<div id="hint"><kbd>W A S D</kbd> Sürüş · <kbd>Space</kbd>/<kbd>Shift</kbd> Nitro · <kbd>R</kbd> Yola Dön · <kbd>G</kbd> Garaj</div>
+
+<div id="garageModal" class="panel"></div>
+
+<div id="overlay">
+  <h1>🚕 Ornitorenk Taksi 3D</h1>
+  <p>
+    Şehirdeki yolcuları en hızlı ve hasarsız şekilde hedeflerine ulaştır!<br>
+    <kbd>W A S D</kbd> veya <kbd>Ok Tuşları</kbd> ile sür · <kbd>Space</kbd> / <kbd>Shift</kbd> ile Nitro bas.<br>
+    <b>Sarı halka</b>dan yolcuyu al, <b>Yeşil halka</b>ya süre bitmeden bırak.<br>
+    Kazandığın parayla <kbd>G</kbd> tuşundan taksini güçlendir!
+  </p>
+  <button id="startBtn">VİTESİ TAK &amp; BAŞLA</button>
+</div>
+
+<div id="touch">
+  <div class="dpad">
+    <span></span><button class="tbtn" data-key="KeyW">▲</button><span></span>
+    <button class="tbtn" data-key="KeyA">◄</button><button class="tbtn" data-key="KeyS">▼</button><button class="tbtn" data-key="KeyD">►</button>
+  </div>
+  <div class="actions">
+    <button class="tbtn" data-key="Space" style="border-color:#ffd600;background:rgba(255,214,0,.22)">NİTRO</button>
+    <button id="btnResetTouch" class="tbtn">Yola Dön</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+
+const $ = id => document.getElementById(id);
+const PI = Math.PI;
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const wrapAngle = a => { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; };
+
+/* =====================================================================
+   SAHNE & RENDERER
+   ===================================================================== */
+const renderer = new THREE.WebGLRenderer({ canvas: $('game'), antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0d1117);
+scene.fog = new THREE.Fog(0x0d1117, 70, 290);
+
+const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 450);
+scene.add(new THREE.HemisphereLight(0xa8c0ff, 0x262830, 1.1));
+const sun = new THREE.DirectionalLight(0xfff1d6, 0.75);
+sun.position.set(70, 120, 50);
+scene.add(sun);
+
+function onResize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', onResize);
+onResize();
+
+const lambert = (c, e) => new THREE.MeshLambertMaterial({ color: c, emissive: e || 0 });
+const basic = c => new THREE.MeshBasicMaterial({ color: c });
+function addMesh(geo, mat, x, y, z, parent) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  (parent || scene).add(m);
+  return m;
+}
+
+/* =====================================================================
+   ŞEHİR HARİTASI & ÇARPIŞMA
+   ===================================================================== */
+const PITCH = 48, ROAD_W = 13, BLOCK = PITCH - ROAD_W;
+const GRID_MIN = -288, GRID_MAX = 288;
+const ROADS = [];
+for (let v = GRID_MIN; v <= GRID_MAX; v += PITCH) ROADS.push(v);
+
+const colliders = [];
+const blocks = [];
+
+// Asfalt zemin ve yol çizgileri
+addMesh(new THREE.PlaneGeometry(700, 700), lambert(0x1b1e26), 0, 0, 0).rotation.x = -PI / 2;
+const lineMat = basic(0xd4af37);
+ROADS.forEach(p => {
+  addMesh(new THREE.PlaneGeometry(600, 0.25), lineMat, 0, 0.02, p).rotation.x = -PI / 2;
+  addMesh(new THREE.PlaneGeometry(0.25, 600), lineMat, p, 0.02, 0).rotation.x = -PI / 2;
+});
+
+// Pencere dokusu
+const winTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#252a34'; g.fillRect(0, 0, 64, 64);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+    g.fillStyle = Math.random() < 0.45 ? '#ffe082' : '#151821';
+    g.fillRect(i * 16 + 4, j * 16 + 4, 8, 8);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+})();
+
+const BUILDING_COLORS = [0x4f6d7a, 0x5c6bc0, 0x455a64, 0x6d597a, 0x3d5a80, 0x52796f];
+const stops = [];
+
+for (let i = 0; i < ROADS.length - 1; i++) {
+  for (let j = 0; j < ROADS.length - 1; j++) {
+    const bx = ROADS[i] + PITCH / 2;
+    const bz = ROADS[j] + PITCH / 2;
+    const isPark = (Math.abs(bx) === 24 && Math.abs(bz) === 24) || Math.random() < 0.14;
+    addMesh(new THREE.BoxGeometry(BLOCK, 0.25, BLOCK), lambert(isPark ? 0x2e4a36 : 0x2c303a), bx, 0.12, bz);
+    blocks.push({ x: bx, z: bz, park: isPark });
+
+    if (isPark) {
+      for (let t = 0; t < 4; t++) {
+        const tx = bx + rand(-11, 11), tz = bz + rand(-11, 11);
+        addMesh(new THREE.CylinderGeometry(0.3, 0.4, 2.2, 6), lambert(0x5d4037), tx, 1.1, tz);
+        addMesh(new THREE.ConeGeometry(2.2, 5.2, 7), lambert(0x4CAF50), tx, 4.2, tz);
+        colliders.push({ x: tx, z: tz, hw: 0.7, hd: 0.7 });
+      }
+    } else {
+      const h = rand(14, 58);
+      const w = BLOCK - 6, d = BLOCK - 6;
+      const mat = new THREE.MeshLambertMaterial({ color: pick(BUILDING_COLORS), map: winTex, emissive: 0x333333, emissiveMap: winTex });
+      addMesh(new THREE.BoxGeometry(w, h, d), mat, bx, h / 2, bz);
+      colliders.push({ x: bx, z: bz, hw: w / 2, hd: d / 2 });
+    }
+  }
+}
+
+// Yol kenarı durak noktaları (yolcu alma & bırakma için)
+for (let i = 1; i < ROADS.length - 1; i++) {
+  for (let j = 1; j < ROADS.length - 1; j++) {
+    stops.push({ x: ROADS[i] + 5.2, z: ROADS[j] + 16 });
+    stops.push({ x: ROADS[i] + 16, z: ROADS[j] - 5.2 });
+  }
+}
+
+function resolveCollision(obj, radius) {
+  let hitPower = 0;
+  for (const c of colliders) {
+    if (Math.abs(obj.x - c.x) > c.hw + radius || Math.abs(obj.z - c.z) > c.hd + radius) continue;
+    const px = clamp(obj.x, c.x - c.hw, c.x + c.hw);
+    const pz = clamp(obj.z, c.z - c.hd, c.z + c.hd);
+    const dx = obj.x - px, dz = obj.z - pz;
+    const dist = Math.hypot(dx, dz);
+    if (dist < radius) {
+      const nx = dist > 1e-4 ? dx / dist : 1;
+      const nz = dist > 1e-4 ? dz / dist : 0;
+      const pen = radius - dist;
+      obj.x += nx * pen;
+      obj.z += nz * pen;
+      const vn = Math.sin(obj.rot) * obj.speed * nx + Math.cos(obj.rot) * obj.speed * nz;
+      if (vn < -2) {
+        hitPower = Math.max(hitPower, -vn);
+        obj.speed *= 0.35;
+      }
+    }
+  }
+  const lim = GRID_MAX + 4;
+  if (Math.abs(obj.x) > lim) { obj.x = Math.sign(obj.x) * lim; obj.speed *= 0.4; }
+  if (Math.abs(obj.z) > lim) { obj.z = Math.sign(obj.z) * lim; obj.speed *= 0.4; }
+  return hitPower;
+}
+
+/* =====================================================================
+   ORNİTORENK TAKSİ & 3D YÖN OKU
+   ===================================================================== */
+const taxi = {
+  x: 0, z: 0, rot: 0, speed: 0,
+  hp: 100, maxHp: 100,
+  nitro: 100, maxNitro: 100,
+  group: new THREE.Group(),
+  wheels: []
+};
+
+(function buildTaxi() {
+  const g = taxi.group;
+  const yellow = lambert(0xffd600);
+  const dark = lambert(0x181c24);
+  const stripe = lambert(0x121212);
+  addMesh(new THREE.BoxGeometry(2.0, 0.68, 4.4), yellow, 0, 0.62, 0, g);
+  addMesh(new THREE.BoxGeometry(1.72, 0.56, 2.1), dark, 0, 1.22, -0.15, g);
+  // Siyah-beyaz taksi şeridi
+  addMesh(new THREE.BoxGeometry(2.04, 0.14, 3.8), stripe, 0, 0.68, 0, g);
+  // Taksi tavan tabelası
+  addMesh(new THREE.BoxGeometry(0.85, 0.24, 0.36), basic(0x4CAF50), 0, 1.62, 0.1, g);
+  // Farlar
+  [-0.65, 0.65].forEach(x => {
+    addMesh(new THREE.BoxGeometry(0.36, 0.18, 0.08), basic(0xfff59d), x, 0.65, 2.21, g);
+    addMesh(new THREE.BoxGeometry(0.36, 0.18, 0.08), basic(0xff1744), x, 0.65, -2.21, g);
+  });
+  // Direksiyondaki Ornitorenk kafası & gagası
+  addMesh(new THREE.BoxGeometry(0.45, 0.4, 0.45), lambert(0x3b6fb6), 0.35, 1.15, 0.2, g);
+  addMesh(new THREE.BoxGeometry(0.38, 0.1, 0.35), lambert(0xff9800), 0.35, 1.08, 0.52, g);
+  // Tekerlekler
+  const wGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.32, 12).rotateZ(PI / 2);
+  const wMat = lambert(0x0c0c0c);
+  [[-1.02, 1.4], [1.02, 1.4], [-1.02, -1.4], [1.02, -1.4]].forEach(([x, z]) => {
+    taxi.wheels.push(addMesh(wGeo, wMat, x, 0.4, z, g));
+  });
+  scene.add(g);
+})();
+
+// Taksinin üstünde süzülen hedef yön oku
+const guideArrow = new THREE.Group();
+addMesh(new THREE.ConeGeometry(0.45, 1.1, 8), basic(0x4CAF50), 0, 0, 0.45, guideArrow).rotation.x = PI / 2;
+addMesh(new THREE.BoxGeometry(0.24, 0.2, 0.8), basic(0x4CAF50), 0, 0, -0.35, guideArrow);
+scene.add(guideArrow);
+
+/* =====================================================================
+   TRAFİK ARAÇLARI (ENGEL OLARAK DOLAŞAN ARABALAR)
+   ===================================================================== */
+const traffic = [];
+const TRAFFIC_COLORS = [0x90a4ae, 0xef5350, 0x42a5f5, 0xab47bc, 0x26a69a, 0xff7043];
+for (let i = 0; i < 26; i++) {
+  const g = new THREE.Group();
+  addMesh(new THREE.BoxGeometry(1.9, 0.65, 4.1), lambert(pick(TRAFFIC_COLORS)), 0, 0.6, 0, g);
+  addMesh(new THREE.BoxGeometry(1.6, 0.5, 1.9), lambert(0x1c222d), 0, 1.15, -0.1, g);
+  const horizontal = Math.random() < 0.5;
+  const road = pick(ROADS);
+  const dir = Math.random() < 0.5 ? 1 : -1;
+  const x = horizontal ? rand(-240, 240) : road + (dir > 0 ? 3.2 : -3.2);
+  const z = horizontal ? road + (dir > 0 ? -3.2 : 3.2) : rand(-240, 240);
+  g.position.set(x, 0, z);
+  scene.add(g);
+  traffic.push({ g, x, z, horizontal, dir, speed: rand(8, 13) });
+}
+
+function updateTraffic(dt) {
+  for (const c of traffic) {
+    if (c.horizontal) {
+      c.x += c.dir * c.speed * dt;
+      if (c.x > 270) c.x = -270;
+      if (c.x < -270) c.x = 270;
+      c.g.rotation.y = c.dir > 0 ? PI / 2 : -PI / 2;
+    } else {
+      c.z += c.dir * c.speed * dt;
+      if (c.z > 270) c.z = -270;
+      if (c.z < -270) c.z = 270;
+      c.g.rotation.y = c.dir > 0 ? 0 : PI;
+    }
+    c.g.position.set(c.x, 0, c.z);
+
+    // Taksi ile çarpışma kontrolü
+    const dx = taxi.x - c.x, dz = taxi.z - c.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 2.7 && dist > 0.01) {
+      const nx = dx / dist, nz = dz / dist;
+      taxi.x += nx * (2.7 - dist);
+      taxi.z += nz * (2.7 - dist);
+      const impact = Math.abs(taxi.speed) + 4;
+      taxi.speed *= 0.45;
+      damageTaxi(impact * 0.45);
+    }
+  }
+}
+
+/* =====================================================================
+   YOLCU ALMA & BIRAKMA HALKALARI
+   ===================================================================== */
+function makeBeacon(color) {
+  const grp = new THREE.Group();
+  const ring = addMesh(new THREE.TorusGeometry(4.2, 0.32, 8, 36), basic(color), 0, 0.4, 0, grp);
+  ring.rotation.x = PI / 2;
+  const beamMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false });
+  addMesh(new THREE.CylinderGeometry(3.8, 3.8, 45, 16, 1, true), beamMat, 0, 22.5, 0, grp);
+  scene.add(grp);
+  return { grp, ring, beamMat };
+}
+
+const beacon = makeBeacon(0xffd600);
+const passengerMesh = new THREE.Group();
+addMesh(new THREE.CylinderGeometry(0.32, 0.35, 1.1, 8), lambert(0x8d6e63), 0, 0.65, 0, passengerMesh);
+addMesh(new THREE.SphereGeometry(0.32, 8, 8), lambert(0xd7ccc8), 0, 1.4, 0, passengerMesh);
+scene.add(passengerMesh);
+
+const PASSENGER_NAMES = ['Kirpi', 'Sincap', 'Tavşan', 'Kedi', 'Kunduz', 'Kaplumbağa'];
+const state = {
+  started: false,
+  money: 0,
+  trips: 0,
+  phase: 'pickup', // 'pickup' | 'dropoff'
+  target: null,
+  passengerName: '',
+  timer: 0,
+  maxTimer: 0,
+  baseFare: 0,
+  tripDamage: 0,
+  upgrades: { speed: 0, nitro: 0, fare: 0 }
+};
+
+function setBeaconColor(hex) {
+  beacon.ring.material.color.setHex(hex);
+  beacon.beamMat.color.setHex(hex);
+  guideArrow.children.forEach(m => m.material.color.setHex(hex));
+}
+
+function spawnPickup() {
+  let spot;
+  do { spot = pick(stops); } while (Math.hypot(spot.x - taxi.x, spot.z - taxi.z) < 55);
+  state.phase = 'pickup';
+  state.target = spot;
+  state.passengerName = pick(PASSENGER_NAMES);
+  beacon.grp.position.set(spot.x, 0, spot.z);
+  passengerMesh.visible = true;
+  passengerMesh.position.set(spot.x, 0, spot.z);
+  setBeaconColor(0xffd600);
+  $('missionTitle').textContent = '🟡 Yolcu Bekliyor: ' + state.passengerName;
+  $('missionSub').textContent = 'Sarı halkaya girip yavaşla';
+  $('timerText').textContent = 'HAZIR';
+  $('timerText').classList.remove('low');
+}
+
+function startDropoff() {
+  let dest;
+  do { dest = pick(stops); } while (Math.hypot(dest.x - taxi.x, dest.z - taxi.z) < 110);
+  const dist = Math.hypot(dest.x - taxi.x, dest.z - taxi.z);
+  state.phase = 'dropoff';
+  state.target = dest;
+  state.maxTimer = Math.round(dist / 12 + 16);
+  state.timer = state.maxTimer;
+  state.baseFare = Math.round(dist * 1.4 + 80);
+  state.tripDamage = 0;
+  beacon.grp.position.set(dest.x, 0, dest.z);
+  passengerMesh.visible = false;
+  setBeaconColor(0x4CAF50);
+  $('missionTitle').textContent = '🟢 Yolcu Araçta: ' + state.passengerName;
+  $('missionSub').textContent = 'Yeşil hedefe yetiştir! (Ücret: $' + state.baseFare + ')';
+  toast(state.passengerName + ' bindi! Gaza bas!', '#ffd600');
+  playBeep(660, 0.14);
+}
+
+function completeDropoff() {
+  const mult = 1 + state.upgrades.fare * 0.25;
+  const speedBonus = Math.round(state.timer * 8);
+  const cleanBonus = state.tripDamage < 5 ? 60 : 0;
+  const total = Math.round((state.baseFare + speedBonus + cleanBonus) * mult);
+  state.money += total;
+  state.trips++;
+  toast('+$' + total + (cleanBonus ? ' (Hasarsız Bonus!)' : ''), '#4CAF50');
+  playBeep(880, 0.22);
+  spawnPickup();
+}
+
+/* =====================================================================
+   SES & BİLDİRİM
+   ===================================================================== */
+let audioCtx = null, muted = false, toastTime = 0;
+function playBeep(freq, dur) {
+  if (muted) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    g.gain.setValueAtTime(0.08, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+
+function toast(msg, color) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.style.color = color || '#fff';
+  el.style.opacity = '1';
+  toastTime = 2.2;
+}
+
+function damageTaxi(amt) {
+  if (amt <= 1) return;
+  taxi.hp = Math.max(0, taxi.hp - amt);
+  state.tripDamage += amt;
+  playBeep(140, 0.12);
+  if (taxi.hp <= 0) {
+    taxi.hp = taxi.maxHp;
+    taxi.speed = 0;
+    const penalty = Math.min(state.money, 100);
+    state.money -= penalty;
+    toast('Taksi arızalandı! Çekici ücreti -$' + penalty, '#e53935');
+    resetToRoad();
+    if (state.phase === 'dropoff') spawnPickup();
+  }
+}
+
+function resetToRoad() {
+  taxi.x = ROADS.reduce((a, b) => Math.abs(b - taxi.x) < Math.abs(a - taxi.x) ? b : a);
+  taxi.z = ROADS.reduce((a, b) => Math.abs(b - taxi.z) < Math.abs(a - taxi.z) ? b : a);
+  taxi.speed = 0;
+}
+
+/* =====================================================================
+   GARAJ MENÜSÜ
+   ===================================================================== */
+let garageOpen = false;
+function toggleGarage() {
+  if (!state.started) return;
+  garageOpen = !garageOpen;
+  const modal = $('garageModal');
+  if (!garageOpen) { modal.style.display = 'none'; return; }
+  renderGarage();
+  modal.style.display = 'block';
+}
+
+function renderGarage() {
+  const u = state.upgrades;
+  const items = [
+    { label: '🔧 Taksiyi Tamir Et', price: 80, fn: () => {
+      if (taxi.hp >= taxi.maxHp) return 'Taksi zaten sağlam';
+      taxi.hp = taxi.maxHp; return null;
+    }},
+    { label: '🏎️ Motor Hızı (Sv ' + u.speed + '/4)', price: 220 + u.speed * 140, fn: () => {
+      if (u.speed >= 4) return 'Maksimum seviye';
+      u.speed++; return null;
+    }},
+    { label: '⚡ Nitro Tankı (Sv ' + u.nitro + '/4)', price: 180 + u.nitro * 120, fn: () => {
+      if (u.nitro >= 4) return 'Maksimum seviye';
+      u.nitro++; taxi.maxNitro = 100 + u.nitro * 25; taxi.nitro = taxi.maxNitro; return null;
+    }},
+    { label: '💵 Taksimetre Çarpanı (Sv ' + u.fare + '/4)', price: 260 + u.fare * 160, fn: () => {
+      if (u.fare >= 4) return 'Maksimum seviye';
+      u.fare++; return null;
+    }}
+  ];
+
+  const modal = $('garageModal');
+  modal.innerHTML = '<h2>🚕 Ornitorenk Taksi Garajı</h2><div id="garageCash">Bakiye: $' + state.money + '</div>';
+  items.forEach(it => {
+    const btn = document.createElement('button');
+    btn.innerHTML = '<span>' + it.label + '</span><b>$' + it.price + '</b>';
+    btn.onclick = () => {
+      if (state.money < it.price) { toast('Yetersiz bakiye!', '#e53935'); return; }
+      const err = it.fn();
+      if (err) { toast(err, '#ffd600'); return; }
+      state.money -= it.price;
+      playBeep(750, 0.15);
+      renderGarage();
+    };
+    modal.appendChild(btn);
+  });
+  const closeBtn = document.createElement('button');
+  closeBtn.className = 'close';
+  closeBtn.textContent = 'Kapat (G)';
+  closeBtn.onclick = toggleGarage;
+  modal.appendChild(closeBtn);
+}
+
+/* =====================================================================
+   RADAR & HUD
+   ===================================================================== */
+const radarCtx = $('radar').getContext('2d');
+function drawRadar() {
+  const c = 82, scale = 0.42;
+  const co = Math.cos(taxi.rot), si = Math.sin(taxi.rot);
+  radarCtx.clearRect(0, 0, 164, 164);
+  radarCtx.save();
+  radarCtx.beginPath(); radarCtx.arc(c, c, c, 0, PI * 2); radarCtx.clip();
+  radarCtx.fillStyle = '#16181f'; radarCtx.fillRect(0, 0, 164, 164);
+
+  const toRadar = (wx, wz) => {
+    const dx = wx - taxi.x, dz = wz - taxi.z;
+    return [c - (dx * co - dz * si) * scale, c - (dx * si + dz * co) * scale];
+  };
+
+  // Bloklar
+  for (const b of blocks) {
+    if (Math.abs(b.x - taxi.x) > 210 || Math.abs(b.z - taxi.z) > 210) continue;
+    const [rx, rz] = toRadar(b.x, b.z);
+    radarCtx.fillStyle = b.park ? '#274230' : '#2a2e38';
+    radarCtx.fillRect(rx - 7, rz - 7, 14, 14);
+  }
+
+  // Trafik
+  radarCtx.fillStyle = '#78909c';
+  for (const t of traffic) {
+    const [rx, rz] = toRadar(t.x, t.z);
+    radarCtx.fillRect(rx - 2, rz - 2, 4, 4);
+  }
+
+  // Hedef işaretçisi (kenara sabitlenir)
+  if (state.target) {
+    let [tx, tz] = toRadar(state.target.x, state.target.z);
+    const dx = tx - c, dz = tz - c, d = Math.hypot(dx, dz), maxR = c - 10;
+    if (d > maxR) { tx = c + dx / d * maxR; tz = c + dz / d * maxR; }
+    radarCtx.fillStyle = state.phase === 'pickup' ? '#ffd600' : '#4CAF50';
+    radarCtx.beginPath(); radarCtx.arc(tx, tz, 5.5, 0, PI * 2); radarCtx.fill();
+  }
+
+  // Merkezdeki Taksi oku
+  radarCtx.fillStyle = '#ffffff';
+  radarCtx.beginPath();
+  radarCtx.moveTo(c, c - 7); radarCtx.lineTo(c - 5, c + 5); radarCtx.lineTo(c + 5, c + 5);
+  radarCtx.fill();
+  radarCtx.restore();
+}
+
+function updateHud() {
+  $('moneyText').textContent = '$' + state.money;
+  $('tripsText').textContent = state.trips;
+  $('speedText').textContent = Math.round(Math.abs(taxi.speed) * 3.6) + ' km/sa';
+  const hpPct = Math.round((taxi.hp / taxi.maxHp) * 100);
+  $('hpVal').textContent = hpPct + '%';
+  $('hpBar').style.width = hpPct + '%';
+  $('hpBar').style.background = hpPct > 45 ? '#4CAF50' : hpPct > 25 ? '#ffc107' : '#e53935';
+  const nPct = Math.round((taxi.nitro / taxi.maxNitro) * 100);
+  $('nitroVal').textContent = nPct + '%';
+  $('nitroBar').style.width = nPct + '%';
+}
+
+/* =====================================================================
+   KONTROLLER & ANA DÖNGÜ
+   ===================================================================== */
+const keys = {};
+addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  if (e.repeat) return;
+  if (e.code === 'KeyG') toggleGarage();
+  if (e.code === 'KeyR' && state.started && !garageOpen) { resetToRoad(); toast('Yola yerleştirildin', '#bbb'); }
+});
+addEventListener('keyup', e => delete keys[e.code]);
+
+document.querySelectorAll('[data-key]').forEach(btn => {
+  const k = btn.dataset.key;
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); keys[k] = true; });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => btn.addEventListener(ev, e => { e.preventDefault(); delete keys[k]; }));
+});
+$('btnResetTouch').onclick = () => { resetToRoad(); toast('Yola yerleştirildin', '#bbb'); };
+$('btnGarage').onclick = toggleGarage;
+$('btnMute').onclick = () => { muted = !muted; $('btnMute').textContent = muted ? '🔇' : '🔊'; };
+$('startBtn').onclick = () => {
+  $('overlay').style.display = 'none';
+  state.started = true;
+  spawnPickup();
+};
+
+let last = performance.now(), time = 0;
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  time += dt;
+
+  if (state.started && !garageOpen) {
+    const fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+    const steer = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0);
+    const boosting = (keys.Space || keys.ShiftLeft || keys.ShiftRight) && taxi.nitro > 1 && fwd > 0;
+
+    let maxSpd = 27 + state.upgrades.speed * 3.5;
+    let accel = 18 + state.upgrades.speed * 2;
+    if (boosting) {
+      maxSpd *= 1.42;
+      accel *= 1.9;
+      taxi.nitro = Math.max(0, taxi.nitro - 28 * dt);
+    } else {
+      taxi.nitro = Math.min(taxi.maxNitro, taxi.nitro + 12 * dt);
+    }
+
+    if (fwd > 0) taxi.speed += (taxi.speed < 0 ? accel * 2.4 : accel) * dt;
+    else if (fwd < 0) taxi.speed -= (taxi.speed > 0 ? accel * 2.5 : accel * 0.8) * dt;
+    else taxi.speed -= Math.sign(taxi.speed) * Math.min(Math.abs(taxi.speed), 9 * dt);
+
+    taxi.speed = clamp(taxi.speed, -maxSpd * 0.4, maxSpd);
+    const turnFactor = clamp(taxi.speed / 7, -1, 1);
+    taxi.rot += steer * 2.3 * dt * turnFactor;
+
+    taxi.x += Math.sin(taxi.rot) * taxi.speed * dt;
+    taxi.z += Math.cos(taxi.rot) * taxi.speed * dt;
+
+    const wallHit = resolveCollision(taxi, 1.5);
+    if (wallHit > 4) damageTaxi((wallHit - 4) * 1.8);
+
+    updateTraffic(dt);
+
+    // Yolcu alma / bırakma kontrolü
+    if (state.target) {
+      const dist = Math.hypot(state.target.x - taxi.x, state.target.z - taxi.z);
+      if (state.phase === 'pickup' && dist < 5.2 && Math.abs(taxi.speed) < 8) {
+        startDropoff();
+      } else if (state.phase === 'dropoff') {
+        state.timer -= dt;
+        const tEl = $('timerText');
+        tEl.textContent = Math.max(0, Math.ceil(state.timer)) + ' sn';
+        tEl.classList.toggle('low', state.timer < 8);
+        if (dist < 5.5 && Math.abs(taxi.speed) < 10) {
+          completeDropoff();
+        } else if (state.timer <= 0) {
+          toast('Süre doldu! Yolcu indi.', '#e53935');
+          playBeep(200, 0.3);
+          spawnPickup();
+        }
+      }
+    }
+  }
+
+  // Görselleri güncelle
+  taxi.group.position.set(taxi.x, 0, taxi.z);
+  taxi.group.rotation.y = taxi.rot;
+  taxi.wheels.forEach(w => w.rotation.x += taxi.speed * dt / 0.4);
+
+  if (state.target) {
+    beacon.ring.rotation.z = time * 2;
+    passengerMesh.rotation.y = time * 2.5;
+    guideArrow.visible = true;
+    guideArrow.position.set(taxi.x, 2.7 + Math.sin(time * 5) * 0.15, taxi.z);
+    guideArrow.rotation.y = Math.atan2(state.target.x - taxi.x, state.target.z - taxi.z);
+  } else {
+    guideArrow.visible = false;
+  }
+
+  // Kamera takibi
+  const camDist = 9.5 + Math.abs(taxi.speed) * 0.08;
+  const cx = taxi.x - Math.sin(taxi.rot) * camDist;
+  const cz = taxi.z - Math.cos(taxi.rot) * camDist;
+  camera.position.lerp(new THREE.Vector3(cx, 5.2, cz), Math.min(1, 7 * dt));
+  camera.lookAt(taxi.x + Math.sin(taxi.rot) * 4, 1.4, taxi.z + Math.cos(taxi.rot) * 4);
+
+  if ((toastTime -= dt) <= 0) $('toast').style.opacity = '0';
+  updateHud();
+  drawRadar();
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(loop);
+</script>
+<script>
+(function () {
+'use strict';
+const SAVE_KEY = 'ornTaksiSave';
+const S = { rate: [], unlocked: [], escaped: 0, fives: 0, ptype: null, heat: 0, wanted: false, catchT: 0, farT: 0, fuel: 100, clock: 0, pay: 0, emptyWarned: false, chk: 0 };
+
+/* ---------- KAYIT SİSTEMİ ---------- */
+function save() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ m: state.money, t: state.trips, u: state.upgrades, r: S.rate.slice(-20), a: S.unlocked, e: S.escaped, f: S.fives })); } catch (e) {}
+}
+try {
+  const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+  if (d) {
+    state.money = d.m | 0; state.trips = d.t | 0; Object.assign(state.upgrades, d.u || {});
+    S.rate = d.r || []; S.unlocked = d.a || []; S.escaped = d.e | 0; S.fives = d.f | 0;
+    taxi.maxNitro = 100 + state.upgrades.nitro * 25; taxi.nitro = taxi.maxNitro;
+  }
+} catch (e) {}
+setInterval(save, 5000);
+addEventListener('beforeunload', save);
+
+/* ---------- YOLCU TİPLERİ & PUANLAMA ---------- */
+const PT = [
+  { n: 'Normal', time: 1, fare: 1, w: 5 },
+  { n: 'VIP', time: 0.7, fare: 2.2, w: 2 },
+  { n: 'Hasta (dikkat!)', time: 1, fare: 1.6, frag: 1, w: 2 },
+  { n: 'Acelesi var', time: 0.6, fare: 1.8, w: 2 }
+];
+function pickType() { let r = Math.random() * 11; for (const p of PT) { if ((r -= p.w) < 0) return p; } return PT[0]; }
+
+const _sp = spawnPickup;
+spawnPickup = function () {
+  _sp(); S.ptype = pickType();
+  $('missionTitle').textContent = '🟡 Yolcu Bekliyor: ' + state.passengerName + ' [' + S.ptype.n + ']';
+};
+const _sd = startDropoff;
+startDropoff = function () {
+  _sd(); const p = S.ptype;
+  state.maxTimer = state.timer = Math.round(state.maxTimer * p.time);
+  state.baseFare = Math.round(state.baseFare * p.fare);
+  $('missionTitle').textContent = '🟢 ' + state.passengerName + ' [' + p.n + ']';
+  $('missionSub').textContent = (p.frag ? 'Hasarsız götür! ' : '') + 'Ücret: $' + state.baseFare;
+};
+const _cd = completeDropoff;
+completeDropoff = function () {
+  const p = S.ptype, ratio = state.timer / state.maxTimer;
+  let st = Math.round(clamp(2 + ratio * 3 - state.tripDamage / 10, 1, 5));
+  if (p.frag && state.tripDamage >= 5) { state.baseFare = Math.round(state.baseFare * 0.5); st = Math.min(st, 2); }
+  _cd();
+  S.rate.push(st);
+  if (st === 5) { S.fives++; state.money += 40; }
+  const avg = S.rate.reduce((a, b) => a + b, 0) / S.rate.length;
+  $('toast').textContent += '  ' + '⭐'.repeat(st) + (st === 5 ? ' +$40 bahşiş' : '');
+  toastTime = 2.6; save();
+};
+const _rg = renderGarage;
+renderGarage = function () { _rg(); save(); };
+const _dm = damageTaxi;
+damageTaxi = function (a) { _dm(a); if (!S.wanted && a > 2) S.heat += a * 0.03; };
+
+/* ---------- HUD EKLERİ ---------- */
+$('hudLeft').insertAdjacentHTML('beforeend',
+  '<div class="label-row"><span>⛽ Yakıt</span><span id="fuelVal">100%</span></div><div class="bar"><i id="fuelBar" style="background:#ff9800"></i></div>' +
+  '<div class="label-row"><span id="rateTxt">⭐ -</span><span id="achTxt">🏆 0/4</span></div>');
+$('missionBox').insertAdjacentHTML('beforeend', '<div id="copTxt" style="display:none;color:#e53935;font-weight:800;margin-top:2px"></div>');
+$('hint').insertAdjacentHTML('beforeend', ' · <kbd>H</kbd> Korna · ⛽ Turuncu halka = benzinlik');
+
+/* ---------- POLİS (KİRPİ) ---------- */
+const cop = { x: 0, z: 0, rot: 0, speed: 0, avoid: 0, av: 1, g: new THREE.Group() };
+addMesh(new THREE.BoxGeometry(1.9, 0.65, 4.1), lambert(0x1a237e), 0, 0.6, 0, cop.g);
+addMesh(new THREE.BoxGeometry(1.6, 0.5, 1.9), lambert(0xeeeeee), 0, 1.15, -0.1, cop.g);
+const lR = addMesh(new THREE.BoxGeometry(0.6, 0.2, 0.4), basic(0xff1744), -0.45, 1.5, 0, cop.g);
+const lB = addMesh(new THREE.BoxGeometry(0.6, 0.2, 0.4), basic(0x2979ff), 0.45, 1.5, 0, cop.g);
+cop.g.visible = false; scene.add(cop.g);
+
+function startChase() {
+  let p, d, n = 0;
+  do { p = { x: pick(ROADS), z: pick(ROADS) }; d = Math.hypot(p.x - taxi.x, p.z - taxi.z); } while ((d < 60 || d > 110) && ++n < 80);
+  Object.assign(cop, { x: p.x, z: p.z, speed: 0, rot: 0, avoid: 0 });
+  cop.g.visible = true; S.wanted = true; S.heat = 0; S.catchT = 0; S.farT = 0;
+  toast('🚨 Kirpi Polis peşinde!', '#e53935'); playBeep(500, 0.3);
+}
+function endChase() { S.wanted = false; cop.g.visible = false; S.heat = 0; }
+
+function copUpdate(dt) {
+  const dx = taxi.x - cop.x, dz = taxi.z - cop.z, d = Math.hypot(dx, dz);
+  let diff = wrapAngle(Math.atan2(dx, dz) - cop.rot);
+  if (cop.avoid > 0) { cop.avoid -= dt; diff = cop.av; }
+  cop.rot += clamp(diff, -1, 1) * 2.6 * dt;
+  cop.speed += (Math.min(30, 22 + state.trips * 0.2) - cop.speed) * Math.min(1, 1.2 * dt);
+  cop.x += Math.sin(cop.rot) * cop.speed * dt; cop.z += Math.cos(cop.rot) * cop.speed * dt;
+  if (resolveCollision(cop, 1.5) > 3) { cop.avoid = 0.7; cop.av = Math.random() < 0.5 ? 1 : -1; }
+  cop.g.position.set(cop.x, 0, cop.z); cop.g.rotation.y = cop.rot;
+  lR.visible = Math.sin(S.clock * 14) > 0; lB.visible = !lR.visible;
+  if (d < 3.6) { S.catchT += dt; if (d < 3.1) taxi.speed *= 0.92; } else S.catchT = Math.max(0, S.catchT - dt);
+  if (S.catchT > 2.2) {
+    const fine = Math.min(state.money, 150 + state.trips * 5);
+    state.money -= fine; toast('🚔 YAKALANDIN! Ceza -$' + fine, '#e53935');
+    endChase(); resetToRoad(); if (state.phase === 'dropoff') spawnPickup(); save(); return;
+  }
+  if (d > 105) {
+    S.farT += dt;
+    if (S.farT > 7) { S.escaped++; state.money += 120; toast('Polisten kaçtın! +$120', '#4CAF50'); endChase(); save(); }
+  } else S.farT = 0;
+}
+
+/* ---------- BENZİNLİKLER ---------- */
+const stations = stops.slice().sort(() => Math.random() - 0.5).slice(0, 6);
+stations.forEach(s => { const b = makeBeacon(0xff9800); b.grp.position.set(s.x, 0, s.z); });
+
+/* ---------- GÜN/GECE, YAĞMUR, FAR ---------- */
+const hemi = scene.children.find(o => o.isHemisphereLight);
+const dayC = new THREE.Color(0x8fbbe8), nightC = new THREE.Color(0x0d1117), tmpC = new THREE.Color();
+const head = new THREE.PointLight(0xfff1c0, 0, 38); head.position.set(0, 2.2, 5); taxi.group.add(head);
+const RN = 600, rp = new Float32Array(RN * 6), rv = [];
+for (let i = 0; i < RN; i++) rv.push([rand(-45, 45), rand(0, 32), rand(-45, 45)]);
+const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(rp, 3));
+const rainMat = new THREE.LineBasicMaterial({ color: 0xaec6ff, transparent: true, opacity: 0 });
+const rain = new THREE.LineSegments(rg, rainMat); rain.frustumCulled = false; scene.add(rain);
+let rainI = 0, rainT = rand(30, 60), raining = false;
+
+/* ---------- NİTRO ALEVİ & DUMAN ---------- */
+const flames = [-0.6, 0.6].map(x => {
+  const f = addMesh(new THREE.ConeGeometry(0.22, 1.2, 6), basic(0xff9100), x, 0.65, -2.8, taxi.group);
+  f.rotation.x = -PI / 2; f.visible = false; return f;
+});
+const smoke = [];
+for (let i = 0; i < 16; i++) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.4, 6, 6), new THREE.MeshBasicMaterial({ color: 0x555555, transparent: true, opacity: 0, depthWrite: false }));
+  m.userData.l = 0; scene.add(m); smoke.push(m);
+}
+let smokeT = 0;
+
+/* ---------- SES: MOTOR & KORNA ---------- */
+let eng = null, engG = null;
+function initEngine() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (eng) return;
+    eng = audioCtx.createOscillator(); eng.type = 'sawtooth';
+    const f = audioCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420;
+    engG = audioCtx.createGain(); engG.gain.value = 0;
+    eng.connect(f); f.connect(engG); engG.connect(audioCtx.destination); eng.start();
+  } catch (e) {}
+}
+$('startBtn').addEventListener('click', initEngine);
+function horn() {
+  if (muted || !state.started) return;
+  initEngine();
+  try {
+    [392, 494].forEach(fq => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime;
+      o.type = 'square'; o.frequency.value = fq;
+      g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+      o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(t + 0.4);
+    });
+  } catch (e) {}
+}
+addEventListener('keydown', e => { if (e.code === 'KeyH' && !e.repeat) horn(); });
+const hb = document.createElement('button'); hb.className = 'tbtn'; hb.textContent = '📣 Korna'; hb.onclick = horn;
+const acts = document.querySelector('.actions'); if (acts) acts.appendChild(hb);
+
+/* ---------- BAŞARIMLAR ---------- */
+const ACH = [
+  { id: 't10', ok: () => state.trips >= 10, r: 150, t: '10 yolcu taşıdın' },
+  { id: 'm2k', ok: () => state.money >= 2000, r: 200, t: '$2000 biriktirdin' },
+  { id: 'esc', ok: () => S.escaped > 0, r: 250, t: 'Polisten kaçtın' },
+  { id: 'star', ok: () => S.fives > 0, r: 100, t: '5 yıldız aldın' }
+];
+
+/* ---------- ANA GÜNCELLEME (her karede render'dan önce) ---------- */
+function update(dt) {
+  S.clock += dt;
+  const play = state.started && !garageOpen;
+  const boosting = play && (keys.Space || keys.ShiftLeft || keys.ShiftRight) && (keys.KeyW || keys.ArrowUp) && taxi.nitro > 1 && S.fuel > 0;
+
+  if (play) {
+    // yakıt
+    S.fuel = Math.max(0, S.fuel - dt * (0.35 + Math.abs(taxi.speed) * 0.014));
+    if (S.fuel <= 0) {
+      taxi.speed = clamp(taxi.speed, -3, 5);
+      if (!S.emptyWarned) { toast('⛽ Yakıt bitti! Benzinliğe git', '#ff9800'); S.emptyWarned = true; }
+    } else S.emptyWarned = false;
+    // benzinlik
+    for (const s of stations) {
+      if (Math.hypot(s.x - taxi.x, s.z - taxi.z) < 5.5 && Math.abs(taxi.speed) < 6 && S.fuel < 100) {
+        S.fuel = Math.min(100, S.fuel + 35 * dt);
+        if (state.money > 0) { S.pay += 8 * dt; while (S.pay >= 1 && state.money > 0) { state.money--; S.pay--; } }
+      }
+    }
+    // polis
+    if (S.wanted) copUpdate(dt);
+    else {
+      if (Math.abs(taxi.speed) > 31) S.heat += dt * 0.3; else S.heat = Math.max(0, S.heat - dt * 0.08);
+      if (S.heat >= 1) startChase();
+    }
+    // başarımlar
+    if ((S.chk -= dt) <= 0) {
+      S.chk = 1;
+      ACH.forEach(a => { if (!S.unlocked.includes(a.id) && a.ok()) { S.unlocked.push(a.id); state.money += a.r; toast('🏆 ' + a.t + '! +$' + a.r, '#ffd600'); save(); } });
+    }
+  }
+
+  // hava & gün/gece
+  rainT -= dt;
+  if (rainT <= 0) { raining = !raining; rainT = raining ? rand(25, 45) : rand(50, 90); if (raining) toast('🌧️ Yağmur başladı!', '#90caf9'); }
+  rainI += ((raining ? 1 : 0) - rainI) * Math.min(1, 0.6 * dt);
+  const eff = (0.5 + 0.5 * Math.sin(S.clock / 160 * 2 * PI + 1.2)) * (1 - 0.35 * rainI);
+  tmpC.copy(nightC).lerp(dayC, eff); scene.background.copy(tmpC); scene.fog.color.copy(tmpC);
+  scene.fog.far = 290 - 120 * rainI;
+  if (hemi) hemi.intensity = 0.45 + 0.8 * eff;
+  sun.intensity = 0.1 + 0.8 * eff;
+  head.intensity = (1 - eff) * 1.6;
+  rainMat.opacity = 0.5 * rainI; rain.visible = rainI > 0.02;
+  if (rain.visible) {
+    for (let i = 0; i < RN; i++) {
+      const r = rv[i]; r[1] -= 45 * dt;
+      if (r[1] < 0) { r[0] = rand(-45, 45); r[1] = 32; r[2] = rand(-45, 45); }
+      rp.set([r[0], r[1], r[2], r[0] + 0.3, r[1] + 1.4, r[2]], i * 6);
+    }
+    rg.attributes.position.needsUpdate = true; rain.position.set(taxi.x, 0, taxi.z);
+  }
+
+  // nitro: FOV ve alev
+  camera.fov += ((boosting ? 76 : 62) - camera.fov) * Math.min(1, 6 * dt); camera.updateProjectionMatrix();
+  flames.forEach(f => { f.visible = boosting; if (boosting) f.scale.y = 0.7 + Math.random() * 0.8; });
+
+  // hasar dumanı
+  smokeT -= dt;
+  if (play && taxi.hp < 45 && smokeT <= 0) {
+    smokeT = 0.07 + taxi.hp / 600;
+    const m = smoke.find(s => s.userData.l <= 0);
+    if (m) { m.userData.l = 1; m.position.set(taxi.x + Math.sin(taxi.rot) * 1.5, 1.4, taxi.z + Math.cos(taxi.rot) * 1.5); }
+  }
+  smoke.forEach(m => {
+    if (m.userData.l > 0) { m.userData.l -= dt * 0.9; m.position.y += 2 * dt; m.scale.setScalar(1 + (1 - m.userData.l) * 2.5); m.material.opacity = Math.max(0, m.userData.l) * 0.6; }
+    else m.material.opacity = 0;
+  });
+
+  // motor sesi
+  if (engG) {
+    engG.gain.value = (muted || !play) ? 0 : 0.035;
+    eng.frequency.value = 55 + Math.abs(taxi.speed) * 5 + (boosting ? 25 : 0);
+  }
+
+  // HUD
+  $('speedText').textContent = Math.round(Math.abs(taxi.speed) * 3.6) + ' km/sa';
+  const fp = Math.round(S.fuel);
+  $('fuelVal').textContent = fp + '%'; $('fuelBar').style.width = fp + '%';
+  const avg = S.rate.length ? (S.rate.reduce((a, b) => a + b, 0) / S.rate.length).toFixed(1) : '-';
+  $('rateTxt').textContent = '⭐ ' + avg; $('achTxt').textContent = '🏆 ' + S.unlocked.length + '/' + ACH.length;
+  const ct = $('copTxt');
+  if (S.wanted) { ct.style.display = 'block'; ct.textContent = '🚨 POLİS PEŞİNDE!' + (S.catchT > 0.2 ? ' Yakalanıyorsun %' + Math.round(S.catchT / 2.2 * 100) : ''); }
+  else if (S.heat > 0.5) { ct.style.display = 'block'; ct.textContent = '⚠️ Dikkat çekiyorsun, yavaşla!'; }
+  else ct.style.display = 'none';
+}
+
+const _rr = renderer.render.bind(renderer);
+let lastT = performance.now();
+renderer.render = function (s, c) {
+  const now = performance.now(), dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  try { update(dt); } catch (e) { console.error(e); }
+  _rr(s, c);
+};
+
+/* ---------- RADAR: benzinlik + polis ---------- */
+const _dr = drawRadar;
+drawRadar = function () {
+  _dr();
+  const c = 82, sc = 0.42, co = Math.cos(taxi.rot), si = Math.sin(taxi.rot), g = $('radar').getContext('2d');
+  const tr = (x, z) => { const dx = x - taxi.x, dz = z - taxi.z; return [c - (dx * co - dz * si) * sc, c - (dx * si + dz * co) * sc]; };
+  g.save(); g.beginPath(); g.arc(c, c, c - 2, 0, 6.283); g.clip();
+  g.fillStyle = '#ff9800'; stations.forEach(p => { const [x, y] = tr(p.x, p.z); g.fillRect(x - 3, y - 3, 6, 6); });
+  if (S.wanted) { const [x, y] = tr(cop.x, cop.z); g.fillStyle = Math.sin(S.clock * 14) > 0 ? '#ff1744' : '#2979ff'; g.beginPath(); g.arc(x, y, 5, 0, 6.283); g.fill(); }
+  g.restore();
+};
+})();
+</script>
+
+<script>
+/* ===== EKLENTİLER v3: hayvan yolcular, trafik ışıkları, yayalar, boyalar, görevler, rampalar, altınlar, radyo ===== */
+(function () {
+'use strict';
+const NAMES = ['Kirpi', 'Sincap', 'Tavşan', 'Kedi', 'Kunduz', 'Kaplumbağa'];
+const S3 = { clock: 0, skins: ['sari'], skin: 'sari', msn: [], viol: 0, streak: 0, inInt: false, y: 0, vy: 0, air: false, airT: 0, chk: 0 };
+const SK = [
+  { id: 'sari', n: 'Sarı', c: 0xffd600, p: 0 }, { id: 'mavi', n: 'Mavi', c: 0x2979ff, p: 300 },
+  { id: 'kirmizi', n: 'Kırmızı', c: 0xe53935, p: 300 }, { id: 'pembe', n: 'Pembe', c: 0xec407a, p: 400 },
+  { id: 'siyah', n: 'Siyah', c: 0x263238, p: 600 }, { id: 'altin', n: 'Altın', c: 0xffc107, p: 1200 }
+];
+const MD = [
+  { id: 'clean', t: '3 hasarsız yolculuk', n: 3, r: 200 }, { id: 'vip', t: '2 VIP yolcu taşı', n: 2, r: 250 },
+  { id: 'five', t: '2 kez 5 yıldız al', n: 2, r: 220 }, { id: 'trip', t: '6 yolcu taşı', n: 6, r: 180 },
+  { id: 'coin', t: '15 altın topla', n: 15, r: 150 }, { id: 'jump', t: '3 rampa atla', n: 3, r: 200 }
+];
+
+/* ---------- KAYIT ---------- */
+function save() { try { localStorage.setItem('ornTaksiSave3', JSON.stringify({ k: S3.skins, s: S3.skin, m: S3.msn, v: S3.viol })); } catch (e) {} }
+function skinApply() { const sk = SK.find(s => s.id === S3.skin) || SK[0]; taxi.group.children[0].material.color.setHex(sk.c); }
+try { const d = JSON.parse(localStorage.getItem('ornTaksiSave3') || 'null'); if (d) { S3.skins = d.k || S3.skins; S3.skin = d.s || 'sari'; S3.msn = d.m || []; S3.viol = d.v | 0; } } catch (e) {}
+skinApply(); setInterval(save, 5000);
+
+/* ---------- HAYVAN MODELLERİ ---------- */
+function mkAnimal(n) {
+  const g = new THREE.Group();
+  const C = { Kirpi: [0x8d6e63, 0xd7b899], Sincap: [0xc77b30, 0xe0a060], Tavşan: [0xf5f5f5, 0xffffff], Kedi: [0x90a4ae, 0xb0bec5], Kunduz: [0x6d4c41, 0x8d6e63], Kaplumbağa: [0x4caf50, 0x9ccc65] }[n] || [0x999999, 0xbbbbbb];
+  addMesh(new THREE.SphereGeometry(0.55, 10, 8), lambert(C[0]), 0, 0.7, 0, g).scale.set(1, 1.1, 0.9);
+  addMesh(new THREE.SphereGeometry(0.38, 10, 8), lambert(C[1]), 0, 1.55, 0.05, g);
+  [-0.14, 0.14].forEach(x => addMesh(new THREE.SphereGeometry(0.05, 6, 6), basic(0x111111), x, 1.6, 0.36, g));
+  addMesh(new THREE.ConeGeometry(0.1, 0.25, 6), lambert(0x222222), 0, 1.5, 0.45, g).rotation.x = PI / 2;
+  if (n === 'Kirpi') for (let i = 0; i < 9; i++) addMesh(new THREE.ConeGeometry(0.12, 0.5, 5), lambert(0x3e2723), Math.sin(i * 1.4) * 0.4, 0.9 + Math.cos(i * 2.1) * 0.25, -0.35, g).rotation.x = -1.2;
+  if (n === 'Tavşan') [-0.14, 0.14].forEach(x => addMesh(new THREE.BoxGeometry(0.12, 0.6, 0.08), lambert(0xf8bbd0), x, 2.1, 0, g));
+  if (n === 'Kedi') { [-0.2, 0.2].forEach(x => addMesh(new THREE.ConeGeometry(0.12, 0.28, 4), lambert(0x78909c), x, 1.9, 0, g)); addMesh(new THREE.BoxGeometry(0.1, 0.1, 0.7), lambert(0x78909c), 0, 0.6, -0.6, g); }
+  if (n === 'Sincap') addMesh(new THREE.SphereGeometry(0.4, 8, 8), lambert(0xa5622a), 0, 0.9, -0.6, g).scale.set(0.7, 1.3, 0.7);
+  if (n === 'Kunduz') { addMesh(new THREE.BoxGeometry(0.5, 0.08, 0.6), lambert(0x3e2723), 0, 0.4, -0.8, g); addMesh(new THREE.BoxGeometry(0.14, 0.14, 0.05), basic(0xffffff), 0, 1.4, 0.4, g); }
+  if (n === 'Kaplumbağa') addMesh(new THREE.SphereGeometry(0.7, 10, 8, 0, PI * 2, 0, PI / 2), lambert(0x2e7d32), 0, 0.55, -0.1, g);
+  return g;
+}
+const clr = g => { while (g.children.length) g.remove(g.children[0]); };
+const seat = new THREE.Group(); seat.position.set(-0.3, 0.95, -0.9); seat.scale.setScalar(0.55); seat.visible = false; taxi.group.add(seat);
+const LINES = { Kirpi: 'Dikenlerime dikkat et!', Sincap: 'Fındık gibi hızlı git!', Tavşan: 'Havuç kadar acelem var!', Kedi: 'Miyav... yavaş sürme!', Kunduz: 'Baraj gibi sağlam sür!', Kaplumbağa: 'Ben yavaşım, sen değil!' };
+const _sp = spawnPickup;
+spawnPickup = function () { _sp(); clr(passengerMesh); passengerMesh.add(mkAnimal(state.passengerName)); seat.visible = false; };
+const _sd = startDropoff;
+startDropoff = function () { _sd(); clr(seat); seat.add(mkAnimal(state.passengerName)); seat.visible = true; toast(state.passengerName + ': ' + (LINES[state.passengerName] || ''), '#ffd600'); };
+
+/* ---------- GÖREVLER ---------- */
+$('hudLeft').insertAdjacentHTML('afterend', '<div id="msnBox" class="panel" style="top:214px;left:12px;width:225px;font-size:12px;line-height:1.55;padding:8px 12px"></div>');
+$('missionBox').insertAdjacentHTML('beforeend', '<div id="lightTxt" style="display:none;font-size:13px;margin-top:2px"></div>');
+$('hint').insertAdjacentHTML('beforeend', ' · <kbd>M</kbd> Müzik');
+function newMsn() { const have = S3.msn.map(m => m.id); const pool = MD.filter(m => !have.includes(m.id)); return { id: pick(pool).id, p: 0 }; }
+while (S3.msn.length < 3) S3.msn.push(newMsn());
+function msnDraw() { $('msnBox').innerHTML = '<b style="color:#ffd600">📋 Görevler</b><br>' + S3.msn.map(m => { const d = MD.find(x => x.id === m.id); return '▫ ' + d.t + ' <b>(' + m.p + '/' + d.n + ')</b>'; }).join('<br>'); }
+function prog(id) {
+  const i = S3.msn.findIndex(m => m.id === id); if (i < 0) return;
+  const m = S3.msn[i], d = MD.find(x => x.id === id); m.p++;
+  if (m.p >= d.n) { state.money += d.r; toast('📋 Görev tamam: ' + d.t + ' +$' + d.r, '#4CAF50'); S3.msn.splice(i, 1); S3.msn.push(newMsn()); }
+  msnDraw(); save();
+}
+msnDraw();
+const _cd = completeDropoff;
+completeDropoff = function () {
+  const vip = $('missionTitle').textContent.includes('[VIP]'), clean = state.tripDamage < 5, m0 = state.money;
+  _cd();
+  const st = ($('toast').textContent.match(/⭐/g) || []).length, gain = state.money - m0;
+  if (st >= 4) {
+    S3.streak++;
+    if (S3.streak >= 2) { const ex = Math.round(gain * Math.min(0.5, (S3.streak - 1) * 0.05)); state.money += ex; $('toast').textContent += ' 🔥Seri x' + S3.streak + ' +$' + ex; toastTime = 2.8; }
+  } else S3.streak = 0;
+  prog('trip'); if (clean) prog('clean'); if (vip) prog('vip'); if (st === 5) prog('five');
+};
+
+/* ---------- GARAJ: TAKSİ BOYALARI ---------- */
+const _rg = renderGarage;
+renderGarage = function () {
+  _rg();
+  const modal = $('garageModal'), close = modal.querySelector('.close');
+  SK.forEach(s => {
+    const own = S3.skins.includes(s.id), b = document.createElement('button');
+    b.innerHTML = '<span>🎨 ' + s.n + ' Boya' + (S3.skin === s.id ? ' ✔' : '') + '</span><b>' + (own ? 'Seç' : '$' + s.p) + '</b>';
+    b.onclick = () => {
+      if (!own) { if (state.money < s.p) { toast('Yetersiz bakiye!', '#e53935'); return; } state.money -= s.p; S3.skins.push(s.id); }
+      S3.skin = s.id; skinApply(); playBeep(750, 0.15); save(); renderGarage();
+    };
+    modal.insertBefore(b, close);
+  });
+};
+
+/* ---------- TRAFİK IŞIKLARI ---------- */
+const CY = 8;
+function lightSt() {
+  const c = S3.clock % (CY * 2), ph = c < CY ? 0 : 1, g = (c % CY) < 6.5;
+  const on = g ? 'g' : 'y';
+  return { ns: ph === 0 ? on : 'r', ew: ph === 1 ? on : 'r' };
+}
+const LC = { g: 0x00e676, y: 0xffc107, r: 0xff1744 }, LE = { g: '🟢', y: '🟡', r: '🔴' };
+const poles = [[-7.5, -7.5, 'ns'], [7.5, 7.5, 'ns'], [7.5, -7.5, 'ew'], [-7.5, 7.5, 'ew']].map(([dx, dz, k]) => {
+  addMesh(new THREE.CylinderGeometry(0.15, 0.15, 5, 6), lambert(0x333333), dx, 2.5, dz, scene);
+  const lamp = addMesh(new THREE.SphereGeometry(0.55, 8, 8), basic(0x00e676), dx, 5.3, dz, scene);
+  return { lamp, dx, dz, k, pole: scene.children[scene.children.length - 2] };
+});
+const nearRoad = v => ROADS.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
+
+/* ---------- YAYALAR ---------- */
+const peds = [];
+for (let i = 0; i < 22; i++) {
+  const g = mkAnimal(pick(NAMES)); g.scale.setScalar(0.7); scene.add(g);
+  peds.push({ g, r: pick(ROADS), h: Math.random() < 0.5, off: rand(-250, 250), t: rand(-6, 6), d: Math.random() < 0.5 ? 1 : -1, sp: rand(1.6, 2.6), cool: 0 });
+}
+
+/* ---------- RAMPALAR & ALTINLAR ---------- */
+const ramps = [];
+for (let i = 0; i < 8; i++) {
+  const h = Math.random() < 0.5, r = pick(ROADS), o = rand(-240, 240) + 10;
+  const m = addMesh(new THREE.BoxGeometry(4, 0.35, 6), basic(0xffeb3b), h ? o : r, 0.5, h ? r : o);
+  m.rotation.set(h ? 0 : -0.22, 0, h ? 0.22 : 0); ramps.push(m);
+}
+const coins = [];
+const coinGeo = new THREE.CylinderGeometry(0.7, 0.7, 0.12, 14).rotateX(PI / 2), coinMat = basic(0xffd700);
+function placeCoin(c) { const h = Math.random() < 0.5, r = pick(ROADS), o = rand(-260, 260); c.position.set(h ? o : r + rand(-4, 4), 1.1, h ? r + rand(-4, 4) : o); }
+for (let i = 0; i < 36; i++) { const c = addMesh(coinGeo, coinMat, 0, 1.1, 0); placeCoin(c); coins.push(c); }
+
+/* ---------- RADYO (M) ---------- */
+let radioOn = false, radioT = null, step = 0;
+const SC = [261, 293, 329, 392, 440, 392, 329, 293], BS = [130, 130, 196, 196, 174, 174, 196, 196];
+function radioTick() {
+  if (muted || !audioCtx) return;
+  const t = audioCtx.currentTime;
+  [[SC[step % 8] * (step % 16 < 8 ? 1 : 1.5), 'triangle', 0.05], [BS[(step >> 1) % 8], 'sine', 0.07]].forEach(([f, ty, v]) => {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = ty; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+    o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + 0.36);
+  });
+  step++;
+}
+function radio() {
+  if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  radioOn = !radioOn; clearInterval(radioT); if (radioOn) radioT = setInterval(radioTick, 230);
+  $('btnRadio').textContent = radioOn ? '🎵' : '🎶'; toast(radioOn ? '📻 Radyo açık' : '📻 Radyo kapalı', '#bbb');
+}
+$('topBtns').insertAdjacentHTML('afterbegin', '<button id="btnRadio" class="miniBtn">🎶</button>');
+$('btnRadio').onclick = radio;
+addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && state.started) radio(); });
+
+/* ---------- ANA GÜNCELLEME ---------- */
+function update(dt) {
+  S3.clock += dt;
+  const play = state.started && !garageOpen;
+  const ls = lightSt(), ix = nearRoad(taxi.x), iz = nearRoad(taxi.z);
+  poles.forEach(p => { p.lamp.material.color.setHex(LC[ls[p.k]]); p.lamp.position.set(ix + p.dx, 5.3, iz + p.dz); p.pole.position.set(ix + p.dx, 2.5, iz + p.dz); });
+  const near = Math.hypot(taxi.x - ix, taxi.z - iz) < 32, lt = $('lightTxt');
+  lt.style.display = near ? 'block' : 'none';
+  if (near) lt.textContent = '🚦 ↕ ' + LE[ls.ns] + '  ↔ ' + LE[ls.ew];
+
+  coins.forEach(c => { c.rotation.y += 3 * dt; });
+  peds.forEach(p => {
+    if (p.cool > 0) { p.cool -= dt; p.g.visible = p.cool <= 0; return; }
+    p.t += p.d * p.sp * dt; if (Math.abs(p.t) > 6) p.d *= -1;
+    const px = p.h ? p.off : p.r + p.t, pz = p.h ? p.r + p.t : p.off;
+    p.g.position.set(px, 0, pz); p.g.rotation.y = p.h ? (p.d > 0 ? 0 : PI) : (p.d > 0 ? PI / 2 : -PI / 2);
+    if (play && Math.abs(taxi.speed) > 2 && Math.hypot(px - taxi.x, pz - taxi.z) < 1.9) {
+      p.cool = 3; p.g.visible = false; const f = Math.min(state.money, 100);
+      state.money -= f; taxi.speed *= 0.5; toast('🐾 Yayaya çarptın! Ceza -$' + f, '#e53935'); damageTaxi(8);
+    }
+  });
+
+  if (play) {
+    // kırmızı ışık ihlali
+    const inX = Math.abs(taxi.x - ix) < 6.2 && Math.abs(taxi.z - iz) < 6.2;
+    if (inX && !S3.inInt && Math.abs(taxi.speed) > 8) {
+      const dir = Math.abs(Math.sin(taxi.rot)) > 0.75 ? 'ew' : Math.abs(Math.cos(taxi.rot)) > 0.75 ? 'ns' : null;
+      if (dir && ls[dir] === 'r') { const f = Math.min(state.money, 60); state.money -= f; S3.viol++; toast('🚦 Kırmızı ışık! Ceza -$' + f, '#e53935'); }
+    }
+    S3.inInt = inX;
+    // rampa
+    if (!S3.air) for (const r of ramps) if (Math.hypot(r.position.x - taxi.x, r.position.z - taxi.z) < 3.4 && taxi.speed > 12) { S3.air = true; S3.vy = 7 + taxi.speed * 0.14; S3.airT = 0; break; }
+    // altın
+    for (const c of coins) if (Math.hypot(c.position.x - taxi.x, c.position.z - taxi.z) < 2.6) { state.money += 10; playBeep(1100, 0.08); placeCoin(c); prog('coin'); }
+  }
+  if (S3.air) {
+    S3.vy -= 24 * dt; S3.y += S3.vy * dt; S3.airT += dt;
+    if (S3.y <= 0) { S3.y = 0; S3.air = false; if (S3.airT > 0.6) { state.money += 30; toast('🚀 Süper atlayış! +$30', '#ffd600'); prog('jump'); } }
+  }
+  taxi.group.position.y = S3.y;
+}
+const _rr = renderer.render.bind(renderer);
+let lastT = performance.now();
+renderer.render = function (s, c) {
+  const now = performance.now(), dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  try { update(dt); } catch (e) { console.error(e); }
+  _rr(s, c);
+};
+})();
+</script>
+</body>
+</html>
