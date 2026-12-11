@@ -86,10 +86,12 @@
   <p>
     Koca bir şehir seni bekliyor: Şehir Merkezi, Liman &amp; Sahil, Sanayi Bölgesi ve Stunt Parkı.<br>
     <kbd>W A S D</kbd> hareket · <kbd>Fare</kbd> bakış · <kbd>Sol Tık</kbd>/<kbd>F</kbd> saldır · <kbd>R</kbd> silah değiştir<br>
-    <kbd>E</kbd> bin / in · <kbd>Q</kbd> siren (polis aracında) · <kbd>Space</kbd> zıpla / nitro · <kbd>Shift</kbd> koş / nitro · <kbd>X</kbd> görevi iptal et<br>
+    <kbd>E</kbd> bin / in · <kbd>Q</kbd> siren (polis aracında) · <kbd>Space</kbd> zıpla / nitro · <kbd>Shift</kbd> koş / nitro · <kbd>X</kbd> görev iptal · <kbd>H</kbd> korna · <kbd>M</kbd> radyo · Araçtayken <kbd>Sol Tık</kbd>/<kbd>F</kbd> ile ateş et<br>
     Rampalardan uç, Pay 'n' Spray ve silah dükkânlarını kullan, parlayan halkalardan görev al.
   </p>
+  <div id="saveInfo" style="color:#ffd600"></div>
   <button id="start">BAŞLA</button>
+  <button id="newGame" style="display:none;padding:8px 24px;background:#2a2a2a;color:#eee;border:1px solid #e53935;border-radius:8px;cursor:pointer">Yeni Oyun (kaydı sil)</button>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -143,7 +145,8 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0d1018);
 scene.fog = new THREE.Fog(0x0d1018, 80, 330);
 const camera = new THREE.PerspectiveCamera(65, 1, 0.3, 500);
-scene.add(new THREE.HemisphereLight(0x9fb4ff, 0x2a2a35, 1.05));
+const hemi = new THREE.HemisphereLight(0x9fb4ff, 0x2a2a35, 1.05);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0d0, 0.7);
 sun.position.set(60, 100, 40);
 scene.add(sun);
@@ -435,7 +438,6 @@ const SHOPS = [
 SHOPS.forEach(s => {
   s.ring = createRing(s.color, 6);
   s.ring.position.set(s.x, 0, s.z);
-  props.add; // kabin aşağıda ayrı mesh olarak eklenir (batch zaten oluşturuldu)
   addMesh(new THREE.BoxGeometry(3, 4, 3), lambert(s.color, 0x331100), s.x + 7.5, 2, s.z + 7.5);
   addBoxCollider(s.x + 7.5, s.z + 7.5, 1.5, 1.5);
 });
@@ -485,6 +487,25 @@ function crashSound(power) {
   gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
   src.connect(gain); gain.connect(audio.ctx.destination); src.start();
 }
+// korna + basit prosedürel radyo
+let radioOn = false, radioStep = 0, radioTimer = null;
+const RADIO_NOTES = [110, 0, 165, 0, 147, 0, 196, 165, 110, 0, 165, 220, 196, 0, 147, 0];
+function toggleRadio() {
+  radioOn = !radioOn;
+  toast(radioOn ? '📻 Radyo AÇIK (M)' : '📻 Radyo kapalı', '#ffd600', 1);
+  clearInterval(radioTimer);
+  if (!radioOn) return;
+  radioTimer = setInterval(() => {
+    const note = RADIO_NOTES[radioStep++ % RADIO_NOTES.length];
+    if (!note || !started || menuOpen) return;
+    beep(note, 0.18, 'triangle', 0.05);
+    if (radioStep % 4 === 1) beep(note * 4, 0.08, 'square', 0.02);
+  }, 210);
+}
+function honk() {
+  beep(380, 0.25, 'square', 0.08); beep(480, 0.25, 'square', 0.06);
+  if (player.veh) alarm(player.veh.x, player.veh.z, 22);
+}
 let toastTimer = 0;
 function toast(text, color, seconds) {
   const el = $('toast');
@@ -499,7 +520,7 @@ const keys = {};
 let input = {}, started = false, time = 0, money = 0, score = 0, heat = 0, nitro = 60, dead = 0;
 let copsSeeing = false, starsBefore = 0, hudTimer = 0, manageTimer = 0, agentTimer = 0, clearTimer = 4, radarFlip = 0;
 let camYaw = PI, camPitch = 0.3, dragTimer = 0, camDistance = 7.5, menuOpen = false, shopLock = null;
-let mission = null, missionHint = '', sirenTimer = 0, sirenHigh = false;
+let mission = null, missionHint = '', sirenTimer = 0, sirenHigh = false, smokeTimer = 0, dayTime = 0.45;
 const upgrades = { speed: 0 };
 const vehicles = [], peds = [], agents = [], pickups = [];
 const getStars = () => heat < 10 ? 0 : Math.min(5, 1 + Math.floor((heat - 10) / 18));
@@ -512,8 +533,28 @@ const WEAPONS = [
 ];
 const inventory = { owned: [true, false, false, false], ammo: [0, 0, 0, 0], current: 0 };
 
+// Sallanan kol-bacak: pivot noktası kalça/omuz seviyesinde
+function addLimbs(group, hipY, shoulderY, spread, color) {
+  const makeLimb = (x, y, length) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(x, y, 0);
+    group.add(pivot);
+    addMesh(new THREE.BoxGeometry(0.16, length, 0.16), lambert(color), 0, -length / 2, 0, pivot);
+    return pivot;
+  };
+  return {
+    legL: makeLimb(-spread * 0.4, hipY, hipY), legR: makeLimb(spread * 0.4, hipY, hipY),
+    armL: makeLimb(-spread, shoulderY, 0.55),  armR: makeLimb(spread, shoulderY, 0.55)
+  };
+}
+function animateLimbs(limbs, phase, amount) {
+  const s = Math.sin(phase) * amount;
+  limbs.legL.rotation.x = s;  limbs.legR.rotation.x = -s;
+  limbs.armL.rotation.x = -s; limbs.armR.rotation.x = s;
+}
+
 const START = { x: 25, z: 25 };
-const player = { x: START.x, y: 0, z: START.z, vy: 0, rot: 0, hp: 100, armor: 0, veh: null, kx: 0, kz: 0, cooldown: 0, fireCd: 0, moving: false, group: new THREE.Group() };
+const player = { x: START.x, y: 0, z: START.z, vy: 0, rot: 0, hp: 100, armor: 0, veh: null, kx: 0, kz: 0, cooldown: 0, fireCd: 0, swing: 0, limbs: null, moving: false, group: new THREE.Group() };
 (function buildPlatypus() {
   const part = (w, h, d, color, x, y, z) => addMesh(new THREE.BoxGeometry(w, h, d), lambert(color), x, y, z, player.group);
   part(0.8, 0.65, 1.2, 0x3b6fb6, 0, 0.75, 0);        // gövde
@@ -523,6 +564,7 @@ const player = { x: START.x, y: 0, z: START.z, vy: 0, rot: 0, hp: 100, armor: 0,
   part(0.64, 0.1, 0.64, 0xe53935, 0, 1.4, 0.5);      // asi bandana
   [-0.15, 0.15].forEach(x => part(0.1, 0.1, 0.06, 0xffffff, x, 1.3, 0.82));
   [-0.25, 0.25].forEach(x => part(0.22, 0.25, 0.4, 0xff9800, x, 0.15, 0.2));
+  player.limbs = addLimbs(player.group, 0.4, 1.0, 0.5, 0x2a3f66);
   scene.add(player.group);
 })();
 player.group.position.set(player.x, 0, player.z);
@@ -717,6 +759,7 @@ function stepVehicle(v, dt) {
       if (isPlayerCar && v.airTime > 0.9) {
         const flips = Math.floor(Math.abs(v.flipAcc) / (2 * PI)), bonus = Math.floor(v.airTime * 150) + flips * 500;
         money += bonus; score += Math.floor(bonus / 4);
+        stats.jumps++; stats.bestAir = Math.max(stats.bestAir, v.airTime);
         toast((flips ? flips + 'x TAKLA! ' : 'HAVADA ') + v.airTime.toFixed(1) + ' sn  +$' + bonus, '#00e5ff', 2.2);
         beep(600, 0.15, 'triangle', 0.08, 1200);
       }
@@ -847,11 +890,12 @@ function spawnPed() {
   if (Math.random() < 0.5) x = nearest(ROADS_X, x) + side; else z = nearest(ROADS_Z, z) + side;
   if (Math.abs(x) > 385 || z < -385 || z > 295) return;
   const group = new THREE.Group(), color = pick(PED_COLORS);
-  addMesh(pedBodyGeo, lambert(color), 0, 0.6, 0, group);
-  addMesh(pedHeadGeo, lambert(0xd7b99b), 0, 1.35, 0, group);
-  addMesh(pedBillGeo, lambert(0xff9800), 0, 1.3, 0.28, group);
+  addMesh(pedBodyGeo, lambert(color), 0, 0.9, 0, group);
+  addMesh(pedHeadGeo, lambert(0xd7b99b), 0, 1.65, 0, group);
+  addMesh(pedBillGeo, lambert(0xff9800), 0, 1.6, 0.28, group);
+  const limbs = addLimbs(group, 0.5, 1.3, 0.8, color);
   scene.add(group);
-  peds.push({ x, z, group, hp: 20, dir: rand(0, 2 * PI), timer: rand(1, 4), panic: 0, fromX: 0, fromZ: 0 });
+  peds.push({ x, z, group, limbs, phase: rand(0, 6), hp: 20, dir: rand(0, 2 * PI), timer: rand(1, 4), panic: 0, fromX: 0, fromZ: 0 });
 }
 function removePed(p) { scene.remove(p.group); peds.splice(peds.indexOf(p), 1); }
 function panicPed(p, fromX, fromZ) { p.panic = 6; p.fromX = fromX; p.fromZ = fromZ; }
@@ -860,7 +904,7 @@ function dropCash(x, z, value) { addPickup('cash', x, z, { temp: true, value });
 function killPed(p, byVehicle) {
   dropCash(p.x, p.z, randInt(15, 90));
   burst(p.x, 1, p.z, 0xe53935);
-  score += 10; crime(byVehicle ? 8 : 5);
+  score += 10; stats.kills++; crime(byVehicle ? 8 : 5);
   alarm(p.x, p.z, 30);
   removePed(p);
 }
@@ -881,6 +925,7 @@ function updatePeds(dt) {
     if (pv && Math.abs(pv.speed) > 5 && Math.hypot(pv.x - p.x, pv.z - p.z) < 2.3) { killPed(p, true); crashSound(4); continue; }
     p.group.position.set(p.x, groundHeight(p.x, p.z), p.z);
     p.group.rotation.y = p.dir;
+    animateLimbs(p.limbs, time * (p.panic > 0 ? 16 : 6) + p.phase, p.panic > 0 ? 1.1 : 0.5);
   }
 }
 
@@ -902,7 +947,7 @@ function spawnAgent(x, z, isMission) {
 }
 function removeAgent(a) { scene.remove(a.group); agents.splice(agents.indexOf(a), 1); }
 function killAgent(a) {
-  money += 80; score += 40; crime(a.mission ? 0 : 6);
+  money += 80; score += 40; stats.kills++; crime(a.mission ? 0 : 6);
   burst(a.x, 1, a.z, 0xff7043); toast('Kirpi devrildi +$80', '#ff7043', 1);
   dropCash(a.x, a.z, 60);
   removeAgent(a);
@@ -958,12 +1003,19 @@ function updateEffects(dt) {
   }
 }
 function fireWeapon() {
-  if (player.veh || player.fireCd > 0 || dead > 0 || menuOpen) return;
-  const weapon = WEAPONS[inventory.current];
+  if (player.fireCd > 0 || dead > 0 || menuOpen) return;
+  let weapon = WEAPONS[inventory.current];
+  const inCar = !!player.veh;
+  if (inCar && weapon.melee) {                                // araçtan sadece menzilli silah kullanılır
+    const ranged = [3, 2].find(i => inventory.owned[i] && inventory.ammo[i] > 0);
+    if (ranged === undefined) { toast('Araçtan ateş için mermili silah gerek', '#bbb', 1.2); player.fireCd = 0.5; return; }
+    inventory.current = ranged; weapon = WEAPONS[ranged];
+  }
   const dirX = -Math.sin(camYaw), dirZ = -Math.cos(camYaw);
-  player.rot = Math.atan2(dirX, dirZ);                       // saldırırken nişangaha (kamera yönüne) dön
+  if (!inCar) player.rot = Math.atan2(dirX, dirZ);                       // saldırırken nişangaha (kamera yönüne) dön
   if (weapon.melee) {
     player.fireCd = weapon.rate;
+    player.swing = 0.25;
     burst(player.x + dirX * 1.5, 1.1, player.z + dirZ * 1.5, 0xffffff);
     beep(220, 0.08, 'sawtooth', 0.06, 120);
     const inArc = t => {
@@ -979,7 +1031,8 @@ function fireWeapon() {
   player.fireCd = weapon.rate;
   const b = bullets.find(o => !o.active);
   if (!b) return;
-  b.active = true; b.x = player.x + dirX; b.y = player.y + 1.2; b.z = player.z + dirZ;
+  const reach = inCar ? 3 : 1;
+  b.active = true; b.x = player.x + dirX * reach; b.y = player.y + (inCar ? 1.6 : 1.2); b.z = player.z + dirZ * reach;
   b.vx = dirX * weapon.speed; b.vz = dirZ * weapon.speed; b.life = 1.6; b.damage = weapon.damage;
   b.mesh.material.color.setHex(weapon.color);
   beep(inventory.current === 3 ? 900 : 300, 0.12, 'square', 0.07, inventory.current === 3 ? 300 : 150);
@@ -1005,7 +1058,7 @@ function updateBullets(dt) {
 /* =====================================================================
    TOPLANABİLİRLER
    ===================================================================== */
-const PICKUP_COUNTS = { pear: 40, cash: 20, nitro: 12 };
+const PICKUP_COUNTS = { pear: 40, cash: 20, nitro: 12, health: 10, armor: 8 };
 function createPickupModel(type) {
   const group = new THREE.Group();
   if (type === 'pear') {
@@ -1015,6 +1068,12 @@ function createPickupModel(type) {
   } else if (type === 'cash') {
     addMesh(boxGeo(1.2, 0.6, 1.6), lambert(0x43a047, 0x1b5e20), 0, 0, 0, group);
     addMesh(boxGeo(0.5, 0.62, 0.6), lambert(0xc8e6c9, 0x558b2f), 0, 0, 0, group);
+  } else if (type === 'health') {
+    addMesh(boxGeo(1, 1, 1), lambert(0xffffff, 0x555555), 0, 0, 0, group);
+    addMesh(boxGeo(0.7, 0.2, 1.05), lambert(0xe53935, 0x550000), 0, 0, 0, group);
+    addMesh(boxGeo(0.2, 0.7, 1.05), lambert(0xe53935, 0x550000), 0, 0, 0, group);
+  } else if (type === 'armor') {
+    addMesh(new THREE.OctahedronGeometry(0.8), lambert(0x2196f3, 0x0d3c75), 0, 0, 0, group);
   } else {
     addMesh(new THREE.CylinderGeometry(0.45, 0.45, 1.2, 10), lambert(0x2196f3, 0x0d47a1), 0, 0, 0, group);
     addMesh(new THREE.TorusGeometry(0.5, 0.08, 6, 12), lambert(0xffd600, 0x665500), 0, 0, 0, group).rotation.x = PI / 2;
@@ -1035,6 +1094,8 @@ for (const type in PICKUP_COUNTS) for (let i = 0; i < PICKUP_COUNTS[type]; i++) 
 function collectPickup(p) {
   if (p.type === 'pear') { money += 100; score += 50; crime(7); toast('Altın Armut +$100', '#ffd600', 1); beep(880, 0.12, 'square', 0.07, 1320); }
   else if (p.type === 'cash') { money += p.value; score += 25; toast('+$' + p.value, '#4CAF50', 1); beep(660, 0.1, 'triangle', 0.08, 990); }
+  else if (p.type === 'health') { player.hp = Math.min(100, player.hp + 40); toast('Can +40 ❤️', '#e53935', 1); beep(520, 0.15, 'triangle', 0.08, 780); }
+  else if (p.type === 'armor') { player.armor = Math.min(100, player.armor + 50); toast('Zırh +50 🛡️', '#2196f3', 1); beep(420, 0.15, 'triangle', 0.08, 640); }
   else { nitro = Math.min(100, nitro + 50); toast('Nitro ⚡', '#2196f3', 1); beep(300, 0.2, 'sawtooth', 0.06, 900); }
   if (p.temp) { scene.remove(p.group); pickups.splice(pickups.indexOf(p), 1); }
   else { p.active = false; p.group.visible = false; p.respawn = 30; }
@@ -1068,7 +1129,7 @@ function openShop(shop) {
         if (money < item.price) { toast('Yetersiz bakiye', '#e53935', 1.2); return; }
         const error = item.action();
         if (error) { toast(error, '#e53935', 1.5); return; }
-        money -= item.price; beep(700, 0.1, 'triangle', 0.08, 1000); render();
+        money -= item.price; beep(700, 0.1, 'triangle', 0.08, 1000); saveGame(); render();
       };
       menu.appendChild(b);
     }
@@ -1122,12 +1183,16 @@ function startMission(spot) {
   const m = { id: spot.id, name: spot.name, spot, time: 0, reward: 0, step: 0, points: [], target: null, label: '' };
   if (spot.id === 'race') {
     let prev = { x: spot.x, z: spot.z };
-    for (let i = 0; i < 6; i++) {
+    const lips = ramps.map(r => ({ x: r.x + r.s * r.length / 2, z: r.z + r.c * r.length / 2, ramp: true }));
+    for (let i = 0; i < 7; i++) {                              // tek sıradaki noktalar rampa ucu: üzerinden uçmalısın
       let p, tries = 0;
-      do { p = randomIntersection(-375, -225, -350, 150); tries++; } while (distance(p, prev) < 60 && tries < 30);
+      do {
+        p = i % 2 === 1 && lips.length ? Object.assign({}, pick(lips)) : randomIntersection(-375, -225, -350, 150);
+        tries++;
+      } while (distance(p, prev) < 60 && tries < 30);
       m.points.push(p); prev = p;
     }
-    m.time = 90; m.reward = 1800;
+    m.time = 120; m.reward = 2500;
   } else if (spot.id === 'carjack') {
     const p = randomIntersection(spot.x - 100, spot.x + 100, spot.z - 100, spot.z + 100);
     const car = createVehicle('sport', 0xd500f9, false);
@@ -1144,7 +1209,7 @@ function startMission(spot) {
 function endMission(success) {
   const m = mission;
   if (success) {
-    money += m.reward; score += Math.floor(m.reward / 5);
+    money += m.reward; score += Math.floor(m.reward / 5); stats.missions++;
     toast('GÖREV TAMAM  +$' + m.reward, '#4CAF50', 3); beep(523, 0.1); setTimeout(() => beep(784, 0.2), 110);
   } else toast('GÖREV BAŞARISIZ', '#e53935', 2.5);
   if (m.car) m.car.keep = false;
@@ -1169,8 +1234,8 @@ function updateMission(dt) {
   let target = null;
   if (m.id === 'race') {
     target = m.points[m.step];
-    m.label = 'Yarış: ' + (m.step + 1) + '/' + m.points.length + ' kontrol noktası';
-    if (distance(player, target) < 8) {
+    m.label = 'Yarış: ' + (m.step + 1) + '/' + m.points.length + (target.ramp ? ' — RAMPADAN UÇ!' : ' kontrol noktası');
+    if (distance(player, target) < 8 && (!target.ramp || player.y > 1.2)) {
       m.step++; beep(700, 0.12);
       if (m.step >= m.points.length) { endMission(true); return; }
     }
@@ -1287,12 +1352,14 @@ function manageWorld() {
    ===================================================================== */
 function update(dt) {
   time += dt;
+  updateSky(dt);
   input = started && dead <= 0 && !menuOpen ? keys : {};
   if (dead > 0) { dead -= dt; if (dead <= 0) respawn(); }
   player.cooldown -= dt; player.fireCd -= dt;
   sirenVehicle = player.veh && player.veh.siren ? player.veh : null;
 
   if (!player.veh) updateFoot(dt);
+  else if (input.Mouse0 || input.KeyF || input.ControlLeft || input.ControlRight) fireWeapon();
   const stars = getStars();
   for (const v of vehicles) {
     if (v.isCop) {
@@ -1303,6 +1370,11 @@ function update(dt) {
   }
   resolveVehicleCollisions();
   for (const v of vehicles) if (v.hp <= 0 && v.ai !== 'w') wreckVehicle(v);
+  const pv = player.veh;
+  if (pv && pv.ai !== 'w' && pv.hp < pv.maxHp * 0.35 && (smokeTimer -= dt) <= 0) {   // hasarlı araç dumanı
+    smokeTimer = 0.2;
+    burst(pv.x + Math.sin(pv.rot) * 1.5, pv.y + 1.4, pv.z + Math.cos(pv.rot) * 1.5, 0x666666);
+  }
   if (player.veh) { player.x = player.veh.x; player.z = player.veh.z; player.y = player.veh.y; }
 
   if (!player.veh) {                                       // yayayken araçlarla etkileşim
@@ -1354,6 +1426,9 @@ function update(dt) {
   player.group.visible = !player.veh && dead <= 0;
   player.group.position.set(player.x, player.y + (player.moving && player.vy === 0 ? Math.abs(Math.sin(time * 14)) * 0.07 : 0), player.z);
   player.group.rotation.y = player.rot;
+  player.swing = Math.max(0, player.swing - dt);
+  if (player.moving && player.vy === 0) animateLimbs(player.limbs, time * 14, 0.9); else animateLimbs(player.limbs, 0, 0);
+  if (player.swing > 0) player.limbs.armR.rotation.x = -Math.sin((1 - player.swing / 0.25) * PI) * 1.9;
 
   if (sirenVehicle && time - sirenTimer > 0.35) { sirenTimer = time; sirenHigh = !sirenHigh; beep(sirenHigh ? 950 : 700, 0.33, 'sine', 0.04); }
   if (audio.ctx) {
@@ -1421,7 +1496,8 @@ function updateHud() {
   const stars = getStars(), v = player.veh, weapon = WEAPONS[inventory.current];
   $('money').textContent = '$' + Math.floor(money);
   $('score').textContent = score;
-  $('district').textContent = '📍 ' + DISTRICTS[districtAt(player.x, player.z)].name;
+  const clock = (dayTime * 24 + 6) % 24, hh = Math.floor(clock), mm = Math.floor((clock - hh) * 60);
+  $('district').textContent = '📍 ' + DISTRICTS[districtAt(player.x, player.z)].name + ' · 🕒 ' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
   const ratio = v ? v.hp / v.maxHp : player.hp / 100, hpBar = $('hpBar');
   hpBar.style.width = clamp(ratio * 100, 0, 100) + '%';
   hpBar.style.background = ratio > 0.5 ? '#4CAF50' : ratio > 0.25 ? '#ffc107' : '#e53935';
@@ -1435,10 +1511,10 @@ function updateHud() {
   $('mission').textContent = mission
     ? '🎯 ' + mission.name + ' — ' + mission.label + ' · ' + Math.ceil(Math.max(0, mission.time)) + ' sn · $' + mission.reward
     : 'Serbest dolaş! Parlayan halkalar görev başlatır.';
-  $('cross').style.display = started && !v && !weapon.melee ? 'block' : 'none';
+  $('cross').style.display = started && !weapon.melee ? 'block' : 'none';
   let hint = '';
   if (started) {
-    if (v) hint = 'E: İn' + (v.isCop ? ' · Q: Siren' : '') + ' · Space/Shift: Nitro' + (v.air ? ' · W/S: Takla' : '');
+    if (v) hint = 'E: İn' + (v.isCop ? ' · Q: Siren' : '') + ' · H: Korna · Sol Tık: Ateş · Space/Shift: Nitro' + (v.air ? ' · W/S: Takla' : '');
     else {
       let best = null, bestDist = 5;
       for (const o of vehicles) { if (o.ai === 'w') continue; const d = Math.hypot(o.x - player.x, o.z - player.z); if (d < bestDist) { bestDist = d; best = o; } }
@@ -1463,6 +1539,8 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyQ' || (e.code === 'KeyR' && player.veh)) toggleSiren();
   else if (e.code === 'KeyR') cycleWeapon();
   if (e.code === 'KeyX' && mission) endMission(false);
+  if (e.code === 'KeyH' && player.veh) honk();
+  if (e.code === 'KeyM') toggleRadio();
   if (e.code === 'Enter' && !started) $('start').click();
 });
 addEventListener('keyup', e => delete keys[e.code]);
@@ -1505,6 +1583,7 @@ tap('btnSiren', toggleSiren);
 $('mute').onclick = () => { audio.muted = !audio.muted; $('mute').textContent = audio.muted ? '🔇' : '🔊'; };
 $('start').onclick = () => {
   initAudio();
+  if (savedGame) applySave(savedGame);
   $('overlay').style.display = 'none';
   started = true; camYaw = PI;
   if (canvas.requestPointerLock && !matchMedia('(pointer: coarse)').matches) canvas.requestPointerLock();
@@ -1515,6 +1594,67 @@ $('start').onclick = () => {
    ===================================================================== */
 [[46, 14, 'sedan'], [46, 24, 'sport'], [46, 34, 'suv']].forEach(([x, z, type]) => createCivilianCar(x, z, 0, type));
 for (let i = 0; i < 60; i++) manageWorld();
+
+/* ---------- Gece / gündüz döngüsü (4 dakikalık gün) ---------- */
+const SKY_NIGHT = new THREE.Color(0x0d1018), SKY_DAY = new THREE.Color(0x7ec8ff), skyColor = new THREE.Color();
+function updateSky(dt) {
+  dayTime = (dayTime + dt / 240) % 1;
+  const daylight = clamp(Math.sin(dayTime * 2 * PI) * 0.7 + 0.5, 0, 1);
+  skyColor.copy(SKY_NIGHT).lerp(SKY_DAY, daylight);
+  scene.background.copy(skyColor);
+  scene.fog.color.copy(skyColor);
+  hemi.intensity = 0.8 + daylight * 0.5;
+  sun.intensity = 0.25 + daylight * 0.75;
+}
+
+/* ---------- Kayıt sistemi (tarayıcı localStorage: oyundan çıkınca da kalır) ---------- */
+const SAVE_KEY = 'grandTheftOrnitorenk3d.save.v1';
+const stats = { kills: 0, bestAir: 0, jumps: 0, missions: 0 };
+const readSave = () => { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { return null; } };
+function saveGame() {
+  if (!started || dead > 0) return;
+  const v = player.veh;
+  const data = {
+    money, score, nitro, dayTime, upgrades, stats, inventory,
+    hp: player.hp, armor: player.armor, x: player.x, z: player.z,
+    cooldowns: MISSION_SPOTS.map(m => m.cooldown),
+    vehicle: v && !v.isCop ? { type: v.type, color: v.bodyMat.color.getHex(), hp: v.hp, maxHp: v.maxHp } : null
+  };
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) { /* depolama kapalı veya dolu */ }
+}
+function applySave(d) {
+  const num = (value, fallback) => Number.isFinite(value) ? value : fallback;
+  money = num(d.money, 0); score = num(d.score, 0); nitro = clamp(num(d.nitro, 60), 0, 100); dayTime = num(d.dayTime, 0.45);
+  upgrades.speed = clamp(num(d.upgrades && d.upgrades.speed, 0), 0, 3);
+  if (d.inventory) {
+    const owned = d.inventory.owned || [], ammo = d.inventory.ammo || [];
+    inventory.owned = WEAPONS.map((_, i) => i === 0 || !!owned[i]);
+    inventory.ammo = WEAPONS.map((_, i) => Math.max(0, num(ammo[i], 0)));
+    inventory.current = inventory.owned[d.inventory.current] ? d.inventory.current : 0;
+  }
+  Object.assign(stats, d.stats);
+  player.hp = clamp(num(d.hp, 100), 30, 100); player.armor = clamp(num(d.armor, 0), 0, 100);
+  player.x = clamp(num(d.x, START.x), -380, 380); player.z = clamp(num(d.z, START.z), -380, 290);
+  (d.cooldowns || []).forEach((c, i) => { if (MISSION_SPOTS[i]) MISSION_SPOTS[i].cooldown = num(c, 0); });
+  if (d.vehicle && VEHICLE_TYPES[d.vehicle.type]) {            // son kullandığın araç da geri gelir
+    const v = createCivilianCar(player.x, player.z, 0, d.vehicle.type);
+    v.bodyMat.color.setHex(d.vehicle.color); v.maxHp = d.vehicle.maxHp; v.hp = d.vehicle.hp;
+    v.ai = 'p'; player.veh = v;
+  }
+}
+const savedGame = readSave();
+if (savedGame && Number.isFinite(savedGame.money)) {
+  const s = savedGame.stats || {};
+  $('saveInfo').textContent = '💾 Kayıt bulundu — $' + Math.floor(savedGame.money) + ' · Skor ' + (savedGame.score || 0) +
+    ' · Görev ' + (s.missions || 0) + ' · Devrilen ' + (s.kills || 0) + ' · Havada rekor ' + (s.bestAir || 0).toFixed(1) + ' sn';
+  $('start').textContent = 'DEVAM ET';
+  $('newGame').style.display = 'inline-block';
+}
+$('newGame').onclick = () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload(); };
+setInterval(saveGame, 8000);
+addEventListener('pagehide', saveGame);
+addEventListener('beforeunload', saveGame);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
 let lastTime = performance.now(), frame = 0;
 function loop(now) {
   requestAnimationFrame(loop);
