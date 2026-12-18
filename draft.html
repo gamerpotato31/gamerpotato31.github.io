@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gerçek Kadro Draft (30 Kulüp) - Gamer Potato</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #121212; color: #eee; font-family: 'Segoe UI', Arial, sans-serif; min-height: 100vh; padding: 24px; }
+  .wrap { max-width: 1340px; margin: 0 auto; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+  h1 { color: #4CAF50; font-size: 2rem; }
+  .bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .pill { background: #1b1b1b; border: 1px solid #2e2e2e; padding: 8px 14px; border-radius: 999px; font-size: .9rem; }
+  .pill strong { color: #4CAF50; }
+  .btn { background: #4CAF50; color: #121212; border: 0; border-radius: 8px; padding: 8px 12px; font-weight: 800; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: .15s; font-size: .84rem; }
+  .btn:hover:not(:disabled) { background: #5ec262; transform: translateY(-1px); }
+  .btn.sec { background: #1e1e1e; color: #eee; border: 1px solid #3a3a3a; }
+  .btn.sec:hover:not(:disabled), .btn.sec.active { border-color: #4CAF50; color: #4CAF50; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .panel { background: #1b1b1b; border: 1px solid #2c2c2c; border-radius: 14px; padding: 20px; margin-bottom: 18px; }
+  .round-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
+  .filter-box { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  select, input[type="search"] { background: #141414; color: #eee; border: 1px solid #3a3a3a; border-radius: 8px; padding: 8px 12px; font-size: .9rem; min-width: 210px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .pcard { background: #141414; border: 2px solid #2f2f2f; border-radius: 12px; padding: 16px; cursor: pointer; transition: .15s; display: flex; flex-direction: column; gap: 7px; }
+  .pcard:hover { border-color: #4CAF50; transform: translateY(-2px); }
+  .ovr { font-size: 1.7rem; font-weight: 900; color: #ffd54f; }
+  .pos { font-size: .78rem; color: #4CAF50; font-weight: 800; text-transform: uppercase; }
+  .pname { font-size: 1.1rem; font-weight: 700; }
+  .meta { font-size: .84rem; color: #a8a8a8; }
+  .squad { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; }
+  .slot { background: #141414; border: 1px dashed #363636; border-radius: 10px; padding: 10px; min-height: 84px; }
+  .slot.filled { border-style: solid; border-color: #4CAF50; }
+  .bracket { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+  .bstep { background: #141414; border: 1px solid #333; border-radius: 10px; padding: 10px; text-align: center; font-size: .85rem; color: #888; }
+  .bstep.active { border-color: #ffd54f; color: #ffd54f; font-weight: 800; }
+  .bstep.won { border-color: #4CAF50; color: #4CAF50; font-weight: 800; }
+  .bstep.lost { border-color: #e53935; color: #e53935; font-weight: 800; }
+  .cup-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; margin-top: 14px; }
+  @media (max-width: 980px) { .cup-grid { grid-template-columns: 1fr; } }
+  .side-stack { display: flex; flex-direction: column; gap: 14px; }
+  .match-log { background: #111; border: 1px solid #292929; border-radius: 10px; padding: 14px; max-height: 410px; overflow-y: auto; line-height: 1.65; font-size: .94rem; margin: 12px 0; }
+  .score { font-size: 2.3rem; font-weight: 900; text-align: center; color: #ffd54f; margin: 8px 0; }
+  .tactic-note { text-align: center; color: #aaa; font-size: .9rem; margin-bottom: 10px; }
+  .form-badge { display: inline-flex; gap: 3px; }
+  .fdot { width: 17px; height: 17px; border-radius: 4px; font-size: .72rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+  .f-G { background: rgba(76,175,80,.25); color: #81c784; }
+  .f-B { background: rgba(255,213,79,.22); color: #ffd54f; }
+  .f-M { background: rgba(229,57,53,.25); color: #ef9a9a; }
+  table { width: 100%; border-collapse: collapse; font-size: .86rem; background: #141414; border-radius: 10px; overflow: hidden; }
+  th, td { padding: 8px 6px; text-align: center; border-bottom: 1px solid #242424; }
+  th { background: #181818; color: #4CAF50; font-weight: 800; }
+  td.team, th.team { text-align: left; padding-left: 10px; }
+  tr.me { background: rgba(76, 175, 80, .16); font-weight: 800; }
+  .err { color: #ff8a80; background: #2a1215; border: 1px solid #8e2430; padding: 12px; border-radius: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Gerçek Kadro Draft</h1>
+      <div style="color:#aaa;font-size:.94rem">30 Kulüp • Çift Devreli Lig (14 Hafta) &amp; Turnuva • Tek Hak ŞL Finali</div>
+    </div>
+    <div class="bar">
+      <div class="pill">Mod: <strong id="modeVal">Eleme</strong></div>
+      <div class="pill">Kadro: <strong id="ovrVal">-</strong></div>
+      <div class="pill">Kimya: <strong id="chemVal">+0</strong></div>
+      <div class="pill">Rekor: <strong id="bestVal">0</strong></div>
+      <button type="button" class="btn sec active" id="modeKnockout">Turnuva Modu</button>
+      <button type="button" class="btn sec" id="modeLeague">Lig Modu</button>
+      <button type="button" class="btn sec" id="btnAuto">Oto Doldur</button>
+      <button type="button" class="btn sec" id="btnReset">Yeni Draft</button>
+      <a href="index.html" class="btn sec">Portal</a>
+    </div>
+  </header>
+
+  <section class="panel" id="draftPanel">
+    <div class="round-head">
+      <div>
+        <div id="roundTitle" style="font-size:1.2rem;font-weight:800;color:#4CAF50">Tur 1 / 11</div>
+        <div id="roundHint" style="color:#aaa;font-size:.9rem">KL seç</div>
+      </div>
+      <button type="button" class="btn" id="btnStartCup" disabled>Turnuvaya Başla</button>
+    </div>
+
+    <div class="filter-box">
+      <input type="search" id="clubSearch" placeholder="Kulüp veya oyuncu ara...">
+      <select id="clubSelect"></select>
+      <button type="button" class="btn sec active" data-club="ALL">Tümü (30)</button>
+      <button type="button" class="btn sec" data-club="Galatasaray">GS</button>
+      <button type="button" class="btn sec" data-club="Fenerbahçe">FB</button>
+      <button type="button" class="btn sec" data-club="Beşiktaş">BJK</button>
+      <button type="button" class="btn sec" data-club="PSG">PSG</button>
+      <button type="button" class="btn sec" data-club="Real Madrid">RMA</button>
+      <button type="button" class="btn sec" data-club="Manchester City">MCI</button>
+      <button type="button" class="btn sec" data-club="Liverpool">LIV</button>
+      <button type="button" class="btn sec" data-club="Barcelona">BAR</button>
+      <button type="button" class="btn sec" data-club="Bayern Münih">BAY</button>
+      <button type="button" class="btn sec" data-club="Arsenal">ARS</button>
+    </div>
+
+    <div class="cards" id="pickCards"></div>
+  </section>
+
+  <section class="panel" id="cupPanel" style="display:none">
+    <div class="bracket" id="bracket">
+      <div class="bstep" data-i="0">Son 16</div>
+      <div class="bstep" data-i="1">Çeyrek Final</div>
+      <div class="bstep" data-i="2">Yarı Final</div>
+      <div class="bstep" data-i="3">Final</div>
+    </div>
+
+    <div class="round-head">
+      <div id="cupStage" style="font-size:1.2rem;font-weight:800;color:#ffd54f">Son 16</div>
+      <div id="oppInfo" style="color:#ccc">Rakip: -</div>
+    </div>
+
+    <div class="score" id="scoreBoard">0 - 0</div>
+    <div class="tactic-note" id="tacticNote">Taktik seçilmedi (Standart)</div>
+
+    <div class="bar" style="justify-content:center">
+      <button type="button" class="btn" id="btnSim">Maçı Başlat</button>
+      <button type="button" class="btn" id="btnSimAll" style="display:none">Sezonu Bitir</button>
+      <button type="button" class="btn" id="btnClFinal" style="display:none">ŞL Finali Oyna (1 Hak)</button>
+      <button type="button" class="btn sec" data-tactic="press" id="btnPress">Yüksek Pres (+4 OVR)</button>
+      <button type="button" class="btn sec" data-tactic="counter" id="btnCounter">Hızlı Kontra (+Gol)</button>
+      <button type="button" class="btn sec" data-tactic="defend" id="btnDefend">Savunmaya Kapan (-Rakip)</button>
+      <button type="button" class="btn" id="btnNext" style="display:none">Sonraki Tur</button>
+    </div>
+
+    <div class="cup-grid">
+      <div class="match-log" id="matchLog"></div>
+      <div class="side-stack">
+        <div id="leagueWrap" style="display:none;overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th class="team">Takım</th>
+                <th>O</th>
+                <th>G</th>
+                <th>B</th>
+                <th>M</th>
+                <th>AV</th>
+                <th>Form</th>
+                <th>P</th>
+              </tr>
+            </thead>
+            <tbody id="leagueBody"></tbody>
+          </table>
+        </div>
+        <div id="scorersWrap" style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th class="team">Gol Krallığı (Kadro)</th>
+                <th>Mevki</th>
+                <th>Gol</th>
+              </tr>
+            </thead>
+            <tbody id="scorersBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div style="font-weight:800;margin-bottom:10px;color:#4CAF50">Kadro (11 Seçim)</div>
+    <div class="squad" id="squadGrid"></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const PLAYERS = [
+    { name: 'Uğurcan Çakır', club: 'Galatasaray', pos: ['KL'], ovr: 85 },
+    { name: 'Jankat Yılmaz', club: 'Galatasaray', pos: ['KL'], ovr: 76 },
+    { name: 'Ismail Jakobs', club: 'Galatasaray', pos: ['SLB'], ovr: 81 },
+    { name: 'Eren Elmalı', club: 'Galatasaray', pos: ['SLB'], ovr: 80 },
+    { name: 'Abdülkerim Bardakcı', club: 'Galatasaray', pos: ['STP'], ovr: 82 },
+    { name: 'Davinson Sanchez', club: 'Galatasaray', pos: ['STP'], ovr: 86 },
+    { name: 'Roland Sallai', club: 'Galatasaray', pos: ['SĞB'], ovr: 81 },
+    { name: 'Wilfried Singo', club: 'Galatasaray', pos: ['SĞB'], ovr: 84 },
+    { name: 'Gabriel Sara', club: 'Galatasaray', pos: ['MO', 'MOO'], ovr: 86 },
+    { name: 'Lucas Torreira', club: 'Galatasaray', pos: ['MO'], ovr: 85 },
+    { name: 'Mario Lemina', club: 'Galatasaray', pos: ['MO'], ovr: 82 },
+    { name: 'İlkay Gündoğan', club: 'Galatasaray', pos: ['MO'], ovr: 86 },
+    { name: 'Aleksey Batrakov', club: 'Galatasaray', pos: ['MOO'], ovr: 83 },
+    { name: 'Barış Alper Yılmaz', club: 'Galatasaray', pos: ['SLK'], ovr: 83 },
+    { name: 'Yunus Akgün', club: 'Galatasaray', pos: ['SĞK'], ovr: 82 },
+    { name: 'Leroy Sane', club: 'Galatasaray', pos: ['SĞK'], ovr: 87 },
+    { name: 'Victor Osimhen', club: 'Galatasaray', pos: ['SNT'], ovr: 89 },
+    { name: 'Mauro Icardi', club: 'Galatasaray', pos: ['SNT'], ovr: 86 },
+    { name: 'Ederson', club: 'Fenerbahçe', pos: ['KL'], ovr: 88 },
+    { name: 'Mert Günok', club: 'Fenerbahçe', pos: ['KL'], ovr: 81 },
+    { name: 'Levent Mercan', club: 'Fenerbahçe', pos: ['SLB'], ovr: 78 },
+    { name: 'Milan Škriniar', club: 'Fenerbahçe', pos: ['STP'], ovr: 85 },
+    { name: 'Jayden Oosterwolde', club: 'Fenerbahçe', pos: ['STP'], ovr: 81 },
+    { name: 'Nélson Semedo', club: 'Fenerbahçe', pos: ['SĞB'], ovr: 82 },
+    { name: 'Mert Müldür', club: 'Fenerbahçe', pos: ['SĞB'], ovr: 80 },
+    { name: 'Matteo Guendouzi', club: 'Fenerbahçe', pos: ['MO'], ovr: 83 },
+    { name: 'İsmail Yüksek', club: 'Fenerbahçe', pos: ['MO'], ovr: 81 },
+    { name: 'İrfan Can Kahveci', club: 'Fenerbahçe', pos: ['MOO'], ovr: 82 },
+    { name: 'Marco Asensio', club: 'Fenerbahçe', pos: ['MOO'], ovr: 85 },
+    { name: 'Kerem Aktürkoğlu', club: 'Fenerbahçe', pos: ['SLK'], ovr: 83 },
+    { name: 'Oğuz Aydın', club: 'Fenerbahçe', pos: ['SLK'], ovr: 80 },
+    { name: 'Vedat Muriqi', club: 'Fenerbahçe', pos: ['SNT'], ovr: 82 },
+    { name: 'Alexander Nübel', club: 'Beşiktaş', pos: ['KL'], ovr: 84 },
+    { name: 'Doğan Alemdar', club: 'Beşiktaş', pos: ['KL'], ovr: 77 },
+    { name: 'Rıdvan Yılmaz', club: 'Beşiktaş', pos: ['SLB'], ovr: 79 },
+    { name: 'Emirhan Topçu', club: 'Beşiktaş', pos: ['STP'], ovr: 78 },
+    { name: 'Salih Özcan', club: 'Beşiktaş', pos: ['MO'], ovr: 80 },
+    { name: 'Orkun Kökçü', club: 'Beşiktaş', pos: ['MO'], ovr: 85 },
+    { name: 'Wilfred Ndidi', club: 'Beşiktaş', pos: ['MO'], ovr: 82 },
+    { name: 'Junior Olaitan', club: 'Beşiktaş', pos: ['MOO'], ovr: 81 },
+    { name: 'Milot Rashica', club: 'Beşiktaş', pos: ['SĞK'], ovr: 80 },
+    { name: 'Dušan Vlahović', club: 'Beşiktaş', pos: ['SNT'], ovr: 86 },
+    { name: 'Lucas Chevalier', club: 'PSG', pos: ['KL'], ovr: 86 },
+    { name: 'Matvey Safonov', club: 'PSG', pos: ['KL'], ovr: 82 },
+    { name: 'Achraf Hakimi', club: 'PSG', pos: ['SĞB'], ovr: 89 },
+    { name: 'Marquinhos', club: 'PSG', pos: ['STP'], ovr: 88 },
+    { name: 'Willian Pacho', club: 'PSG', pos: ['STP'], ovr: 86 },
+    { name: 'Nuno Mendes', club: 'PSG', pos: ['SLB'], ovr: 88 },
+    { name: 'Vitinha', club: 'PSG', pos: ['MO'], ovr: 89 },
+    { name: 'João Neves', club: 'PSG', pos: ['MO'], ovr: 87 },
+    { name: 'Warren Zaïre-Emery', club: 'PSG', pos: ['MO'], ovr: 86 },
+    { name: 'Khvicha Kvaratskhelia', club: 'PSG', pos: ['SLK'], ovr: 89 },
+    { name: 'Ousmane Dembélé', club: 'PSG', pos: ['SĞK', 'SNT'], ovr: 90 },
+    { name: 'Désiré Doué', club: 'PSG', pos: ['SĞK', 'SLK', 'MOO'], ovr: 86 },
+    { name: 'Thibaut Courtois', club: 'Real Madrid', pos: ['KL'], ovr: 90 },
+    { name: 'Trent Alexander-Arnold', club: 'Real Madrid', pos: ['SĞB'], ovr: 88 },
+    { name: 'Antonio Rüdiger', club: 'Real Madrid', pos: ['STP'], ovr: 88 },
+    { name: 'Éder Militão', club: 'Real Madrid', pos: ['STP'], ovr: 87 },
+    { name: 'Álvaro Carreras', club: 'Real Madrid', pos: ['SLB'], ovr: 83 },
+    { name: 'Federico Valverde', club: 'Real Madrid', pos: ['MO', 'SĞB'], ovr: 90 },
+    { name: 'Aurélien Tchouaméni', club: 'Real Madrid', pos: ['MO'], ovr: 87 },
+    { name: 'Jude Bellingham', club: 'Real Madrid', pos: ['MOO', 'MO'], ovr: 91 },
+    { name: 'Arda Güler', club: 'Real Madrid', pos: ['MOO', 'SĞK'], ovr: 86 },
+    { name: 'Vinícius Júnior', club: 'Real Madrid', pos: ['SLK'], ovr: 92 },
+    { name: 'Rodrygo', club: 'Real Madrid', pos: ['SĞK', 'SLK'], ovr: 88 },
+    { name: 'Kylian Mbappé', club: 'Real Madrid', pos: ['SNT', 'SLK'], ovr: 93 },
+    { name: 'Gianluigi Donnarumma', club: 'Manchester City', pos: ['KL'], ovr: 89 },
+    { name: 'Rúben Dias', club: 'Manchester City', pos: ['STP'], ovr: 89 },
+    { name: 'Joško Gvardiol', club: 'Manchester City', pos: ['STP', 'SLB'], ovr: 88 },
+    { name: 'Rayan Aït-Nouri', club: 'Manchester City', pos: ['SLB'], ovr: 84 },
+    { name: 'Rico Lewis', club: 'Manchester City', pos: ['SĞB', 'MO'], ovr: 81 },
+    { name: 'Enzo Fernández', club: 'Manchester City', pos: ['MO', 'MOO'], ovr: 88 },
+    { name: 'Phil Foden', club: 'Manchester City', pos: ['MOO', 'SĞK'], ovr: 89 },
+    { name: 'Jérémy Doku', club: 'Manchester City', pos: ['SLK', 'SĞK'], ovr: 85 },
+    { name: 'Erling Haaland', club: 'Manchester City', pos: ['SNT'], ovr: 92 },
+    { name: 'Alisson Becker', club: 'Liverpool', pos: ['KL'], ovr: 90 },
+    { name: 'Virgil van Dijk', club: 'Liverpool', pos: ['STP'], ovr: 90 },
+    { name: 'Milos Kerkez', club: 'Liverpool', pos: ['SLB'], ovr: 84 },
+    { name: 'Jeremie Frimpong', club: 'Liverpool', pos: ['SĞB', 'SĞK'], ovr: 86 },
+    { name: 'Alexis Mac Allister', club: 'Liverpool', pos: ['MO', 'MOO'], ovr: 88 },
+    { name: 'Ryan Gravenberch', club: 'Liverpool', pos: ['MO'], ovr: 87 },
+    { name: 'Florian Wirtz', club: 'Liverpool', pos: ['MOO', 'SLK'], ovr: 90 },
+    { name: 'Cody Gakpo', club: 'Liverpool', pos: ['SLK', 'SNT'], ovr: 85 },
+    { name: 'Alexander Isak', club: 'Liverpool', pos: ['SNT'], ovr: 89 },
+    { name: 'Joan García', club: 'Barcelona', pos: ['KL'], ovr: 84 },
+    { name: 'Jules Koundé', club: 'Barcelona', pos: ['SĞB', 'STP'], ovr: 87 },
+    { name: 'Pau Cubarsí', club: 'Barcelona', pos: ['STP'], ovr: 86 },
+    { name: 'Alejandro Balde', club: 'Barcelona', pos: ['SLB'], ovr: 85 },
+    { name: 'Pedri', club: 'Barcelona', pos: ['MO', 'MOO'], ovr: 90 },
+    { name: 'Dani Olmo', club: 'Barcelona', pos: ['MOO', 'SLK'], ovr: 86 },
+    { name: 'Raphinha', club: 'Barcelona', pos: ['SLK', 'SĞK'], ovr: 89 },
+    { name: 'Lamine Yamal', club: 'Barcelona', pos: ['SĞK'], ovr: 92 },
+    { name: 'Robert Lewandowski', club: 'Barcelona', pos: ['SNT'], ovr: 88 },
+    { name: 'Manuel Neuer', club: 'Bayern Münih', pos: ['KL'], ovr: 86 },
+    { name: 'Dayot Upamecano', club: 'Bayern Münih', pos: ['STP'], ovr: 86 },
+    { name: 'Alphonso Davies', club: 'Bayern Münih', pos: ['SLB'], ovr: 87 },
+    { name: 'Joshua Kimmich', club: 'Bayern Münih', pos: ['MO', 'SĞB'], ovr: 89 },
+    { name: 'Jamal Musiala', club: 'Bayern Münih', pos: ['MOO', 'SLK'], ovr: 91 },
+    { name: 'Michael Olise', club: 'Bayern Münih', pos: ['SĞK', 'MOO'], ovr: 88 },
+    { name: 'Harry Kane', club: 'Bayern Münih', pos: ['SNT'], ovr: 92 },
+    { name: 'David Raya', club: 'Arsenal', pos: ['KL'], ovr: 88 },
+    { name: 'William Saliba', club: 'Arsenal', pos: ['STP'], ovr: 90 },
+    { name: 'Gabriel Magalhães', club: 'Arsenal', pos: ['STP'], ovr: 89 },
+    { name: 'Jurriën Timber', club: 'Arsenal', pos: ['SĞB', 'SLB'], ovr: 85 },
+    { name: 'Declan Rice', club: 'Arsenal', pos: ['MO'], ovr: 89 },
+    { name: 'Martin Ødegaard', club: 'Arsenal', pos: ['MOO'], ovr: 89 },
+    { name: 'Bukayo Saka', club: 'Arsenal', pos: ['SĞK'], ovr: 90 },
+    { name: 'Viktor Gyökeres', club: 'Arsenal', pos: ['SNT'], ovr: 88 },
+    { name: 'Onuralp Çevikkan', club: 'Trabzonspor', pos: ['KL'], ovr: 78 },
+    { name: 'Stefan Savić', club: 'Trabzonspor', pos: ['STP'], ovr: 82 },
+    { name: 'Muhammed Cham', club: 'Trabzonspor', pos: ['MOO'], ovr: 82 },
+    { name: 'Simon Banza', club: 'Trabzonspor', pos: ['SNT'], ovr: 82 },
+    { name: 'Mike Maignan', club: 'AC Milan', pos: ['KL'], ovr: 89 },
+    { name: 'Theo Hernández', club: 'AC Milan', pos: ['SLB'], ovr: 88 },
+    { name: 'Tijjani Reijnders', club: 'AC Milan', pos: ['MO'], ovr: 87 },
+    { name: 'Rafael Leão', club: 'AC Milan', pos: ['SLK'], ovr: 88 },
+    { name: 'Yann Sommer', club: 'Inter Milan', pos: ['KL'], ovr: 87 },
+    { name: 'Alessandro Bastoni', club: 'Inter Milan', pos: ['STP'], ovr: 90 },
+    { name: 'Nicolò Barella', club: 'Inter Milan', pos: ['MO'], ovr: 89 },
+    { name: 'Lautaro Martínez', club: 'Inter Milan', pos: ['SNT'], ovr: 90 },
+    { name: 'Bremer', club: 'Juventus', pos: ['STP'], ovr: 88 },
+    { name: 'Kenan Yıldız', club: 'Juventus', pos: ['SLK'], ovr: 86 },
+    { name: 'Kevin De Bruyne', club: 'Napoli', pos: ['MOO'], ovr: 88 },
+    { name: 'Ademola Lookman', club: 'Atalanta', pos: ['SLK'], ovr: 86 },
+    { name: 'Paulo Dybala', club: 'Roma', pos: ['MOO'], ovr: 86 },
+    { name: 'Jan Oblak', club: 'Atlético Madrid', pos: ['KL'], ovr: 89 },
+    { name: 'Julián Álvarez', club: 'Atlético Madrid', pos: ['SNT'], ovr: 89 },
+    { name: 'Martín Zubimendi', club: 'Real Sociedad', pos: ['MO'], ovr: 86 },
+    { name: 'Nico Williams', club: 'Athletic Bilbao', pos: ['SLK'], ovr: 86 },
+    { name: 'Cole Palmer', club: 'Chelsea', pos: ['MOO'], ovr: 90 },
+    { name: 'Micky van de Ven', club: 'Tottenham', pos: ['STP'], ovr: 86 },
+    { name: 'Emiliano Martínez', club: 'Aston Villa', pos: ['KL'], ovr: 88 },
+    { name: 'Bruno Guimarães', club: 'Newcastle United', pos: ['MO'], ovr: 87 },
+    { name: 'Gregor Kobel', club: 'Borussia Dortmund', pos: ['KL'], ovr: 88 },
+    { name: 'Florian Wirtz', club: 'Bayer Leverkusen', pos: ['MOO'], ovr: 90 },
+    { name: 'Xavi Simons', club: 'RB Leipzig', pos: ['MOO'], ovr: 87 },
+    { name: 'Jorrel Hato', club: 'Ajax', pos: ['SLB'], ovr: 83 },
+    { name: 'Anatoliy Trubin', club: 'Benfica', pos: ['KL'], ovr: 84 },
+    { name: 'Diogo Costa', club: 'Porto', pos: ['KL'], ovr: 86 }
+  ];
+
+  const ALL_CLUBS = Array.from(new Set(PLAYERS.map(p => p.club)));
+  const SLOTS = ['KL', 'SLB', 'STP', 'STP', 'SĞB', 'MO', 'MO', 'MOO', 'SLK', 'SĞK', 'SNT'];
+  const OPPONENTS = [
+    { stage: 'Son 16', name: 'Süper Lig Karması', ovr: 83 },
+    { stage: 'Çeyrek Final', name: 'Avrupa Karması', ovr: 87 },
+    { stage: 'Yarı Final', name: 'Devler Ligi Karması', ovr: 90 },
+    { stage: 'Final', name: 'Dünya Şampiyonlar XI', ovr: 92 }
+  ];
+  const LEAGUE_BOTS = [
+    { name: 'Real Madrid XI', ovr: 91 },
+    { name: 'Manchester City XI', ovr: 90 },
+    { name: 'PSG XI', ovr: 89 },
+    { name: 'Liverpool XI', ovr: 89 },
+    { name: 'Bayern Münih XI', ovr: 88 },
+    { name: 'Barcelona XI', ovr: 88 },
+    { name: 'Galatasaray XI', ovr: 85 }
+  ];
+
+  let mode = 'knockout';
+  let round = 0, squad = [], clubFilter = 'ALL', searchTerm = '';
+  let matchIdx = 0, wins = 0, tactic = 'std', simTimer = null, cupEliminated = false;
+  let leagueTeams = [], leagueFixtures = [], leagueWeek = 0, leagueFinished = false;
+  let clFinalPlayed = false, seasonScore = 0;
+  let goalsByPlayer = {};
+  let best = Number(localStorage.getItem('gp_draft_best') || 0) || 0;
+
+  const byId = id => document.getElementById(id);
+  byId('bestVal').textContent = best;
+
+  const sel = byId('clubSelect');
+  sel.innerHTML = `<option value="ALL">Tüm Takımlar (${ALL_CLUBS.length})</option>` +
+    ALL_CLUBS.map(c => `<option value="${c}">${c}</option>`).join('');
+
+  const shuffle = arr => {
+    const c = arr.slice();
+    for (let i = c.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [c[i], c[j]] = [c[j], c[i]];
+    }
+    return c;
+  };
+
+  function poolForSlot(slot) {
+    const used = new Set(squad.map(x => x.player.name));
+    const q = searchTerm.trim().toLowerCase();
+    const clubOk = p => clubFilter === 'ALL' || p.club === clubFilter;
+    const searchOk = p => !q || p.club.toLowerCase().includes(q) || p.name.toLowerCase().includes(q);
+    const exactFiltered = PLAYERS.filter(p => !used.has(p.name) && p.pos.includes(slot) && clubOk(p) && searchOk(p));
+    const exactAll = PLAYERS.filter(p => !used.has(p.name) && p.pos.includes(slot));
+    const seen = new Set();
+    return exactFiltered.concat(exactAll).filter(p => !seen.has(p.name) && seen.add(p.name));
+  }
+
+  function calcChem() {
+    if (squad.length < 2) return 0;
+    const counts = {};
+    squad.forEach(s => { counts[s.player.club] = (counts[s.player.club] || 0) + 1; });
+    const maxSame = Math.max(...Object.values(counts));
+    return maxSame >= 7 ? 6 : maxSame >= 5 ? 4 : maxSame >= 3 ? 2 : 0;
+  }
+
+  function calcOvr() {
+    if (!squad.length) return 0;
+    const base = squad.reduce((sum, s) => {
+      const mod = s.player.pos[0] === s.slot ? 0 : (s.player.pos.includes(s.slot) ? -1 : -3);
+      return sum + s.player.ovr + mod;
+    }, 0) / squad.length;
+    return Math.min(99, Math.round(base + calcChem()));
+  }
+
+  function renderScorers() {
+    const rows = squad.map(s => ({ name: s.player.name, slot: s.slot, goals: goalsByPlayer[s.player.name] || 0 }))
+      .sort((a, b) => b.goals - a.goals);
+    byId('scorersBody').innerHTML = rows.slice(0, 6).map((r, i) => `
+      <tr class="${r.goals > 0 ? 'me' : ''}">
+        <td>${i + 1}</td>
+        <td class="team">${r.name}</td>
+        <td>${r.slot}</td>
+        <td><strong>${r.goals}</strong></td>
+      </tr>
+    `).join('');
+  }
+
+  function pickScorer() {
+    const atk = squad.filter(s => ['SNT', 'SLK', 'SĞK', 'MOO', 'MO'].includes(s.slot));
+    const pool = atk.length ? atk : squad;
+    const chosen = pool[Math.floor(Math.random() * pool.length)]?.player.name || 'Santrafor';
+    goalsByPlayer[chosen] = (goalsByPlayer[chosen] || 0) + 1;
+    renderScorers();
+    return chosen;
+  }
+
+  function renderSquad() {
+    const grid = byId('squadGrid');
+    grid.innerHTML = '';
+    SLOTS.forEach((slot, idx) => {
+      const item = squad[idx];
+      const div = document.createElement('div');
+      div.className = 'slot' + (item ? ' filled' : '');
+      div.innerHTML = item
+        ? `<div class="pos">${slot} • ${item.player.pos.join('/')}</div><div class="pname">${item.player.name}</div><div class="meta">OVR ${item.player.ovr} • ${item.player.club}</div>`
+        : `<div class="pos">${slot}</div><div class="meta" style="margin-top:8px">Seçilmedi</div>`;
+      grid.appendChild(div);
+    });
+    byId('chemVal').textContent = '+' + calcChem();
+    byId('ovrVal').textContent = squad.length ? calcOvr() : '-';
+    byId('btnStartCup').disabled = squad.length < SLOTS.length;
+    renderScorers();
+  }
+
+  function renderDraftRound() {
+    const cardsEl = byId('pickCards');
+    if (round >= SLOTS.length) {
+      byId('roundTitle').textContent = '11 Kişilik Kadro Hazır!';
+      byId('roundHint').textContent = 'Turnuvaya Başla butonuna bas.';
+      cardsEl.innerHTML = '';
+      byId('btnStartCup').disabled = false;
+      return;
+    }
+    const slot = SLOTS[round];
+    byId('roundTitle').textContent = `Tur ${round + 1} / ${SLOTS.length}`;
+    byId('roundHint').textContent = `Sadece ${slot} mevkiinden seçim yap`;
+    const choices = shuffle(poolForSlot(slot)).slice(0, 3);
+    cardsEl.innerHTML = '';
+    choices.forEach(p => {
+      const card = document.createElement('div');
+      card.className = 'pcard';
+      card.innerHTML = `<div class="pos">${p.pos.join(' / ')}</div><div class="ovr">${p.ovr}</div><div class="pname">${p.name}</div><div class="meta">${p.club}</div>`;
+      card.onclick = () => {
+        if (round >= SLOTS.length) return;
+        squad.push({ slot, player: p });
+        round++;
+        renderSquad();
+        renderDraftRound();
+      };
+      cardsEl.appendChild(card);
+    });
+  }
+
+  function syncClubButtons() {
+    document.querySelectorAll('.filter-box button[data-club]').forEach(b => {
+      b.classList.toggle('active', b.dataset.club === clubFilter);
+    });
+    sel.value = clubFilter;
+  }
+
+  function syncTacticButtons() {
+    document.querySelectorAll('[data-tactic]').forEach(b => {
+      b.classList.toggle('active', b.dataset.tactic === tactic);
+    });
+  }
+
+  function syncModeButtons() {
+    byId('modeVal').textContent = mode === 'league' ? 'Lig' : 'Turnuva';
+    byId('modeKnockout').classList.toggle('active', mode === 'knockout');
+    byId('modeLeague').classList.toggle('active', mode === 'league');
+    byId('bracket').style.display = mode === 'knockout' ? 'grid' : 'none';
+    byId('leagueWrap').style.display = mode === 'league' ? 'block' : 'none';
+    byId('btnSimAll').style.display = mode === 'league' ? 'inline-flex' : 'none';
+    const clBtn = byId('btnClFinal');
+    clBtn.style.display = (mode === 'league' && leagueFinished) ? 'inline-flex' : 'none';
+    clBtn.disabled = clFinalPlayed;
+  }
+
+  function buildDoubleRoundRobin(ids) {
+    const half = [];
+    const arr = ids.slice();
+    const n = arr.length;
+    for (let w = 0; w < n - 1; w++) {
+      const pairs = [];
+      for (let i = 0; i < n / 2; i++) {
+        const home = (w + i) % 2 === 0 ? arr[i] : arr[n - 1 - i];
+        const away = (w + i) % 2 === 0 ? arr[n - 1 - i] : arr[i];
+        pairs.push([home, away]);
+      }
+      half.push(pairs);
+      arr.splice(1, 0, arr.pop());
+    }
+    const secondHalf = half.map(pairs => pairs.map(([h, a]) => [a, h]));
+    return half.concat(secondHalf);
+  }
+
+  function initLeague() {
+    leagueTeams = [{ id: 0, name: 'Senin Kadron', ovr: calcOvr(), p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: [], isMe: true }]
+      .concat(LEAGUE_BOTS.map((b, i) => ({ id: i + 1, name: b.name, ovr: b.ovr, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: [], isMe: false })));
+    leagueFixtures = buildDoubleRoundRobin(leagueTeams.map(t => t.id));
+    leagueWeek = 0;
+    leagueFinished = false;
+    clFinalPlayed = false;
+    seasonScore = 0;
+    renderLeagueTable();
+  }
+
+  function renderLeagueTable() {
+    const sorted = leagueTeams.slice().sort((a, b) => (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf));
+    byId('leagueBody').innerHTML = sorted.map((t, i) => {
+      const badges = t.form.slice(-5).map(ch => `<span class="fdot f-${ch}">${ch}</span>`).join('');
+      return `
+        <tr class="${t.isMe ? 'me' : ''}">
+          <td>${i + 1}</td>
+          <td class="team">${t.name}</td>
+          <td>${t.p}</td>
+          <td>${t.w}</td>
+          <td>${t.d}</td>
+          <td>${t.l}</td>
+          <td>${t.gf - t.ga}</td>
+          <td><span class="form-badge">${badges}</span></td>
+          <td><strong>${t.pts}</strong></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function simScore(ovrA, ovrB, modA = 0, modB = 0) {
+    const diff = (ovrA + modA - (ovrB + modB)) * 0.085;
+    return [
+      Math.max(0, Math.min(5, Math.round(1.5 + diff + (Math.random() - 0.35) * 2.1))),
+      Math.max(0, Math.min(5, Math.round(1.4 - diff + (Math.random() - 0.35) * 2.0)))
+    ];
+  }
+
+  function updateBracket() {
+    document.querySelectorAll('#bracket .bstep').forEach(el => {
+      const i = Number(el.dataset.i);
+      let cls = 'bstep';
+      if (i < matchIdx) cls += ' won';
+      else if (i === matchIdx && cupEliminated) cls += ' lost';
+      else if (i === matchIdx && wins < OPPONENTS.length) cls += ' active';
+      el.className = cls;
+    });
+  }
+
+  function updateCupHeader() {
+    syncModeButtons();
+    tactic = 'std';
+    syncTacticButtons();
+    byId('tacticNote').textContent = 'Taktik seçilmedi (Standart)';
+    byId('btnPress').disabled = false;
+    byId('btnCounter').disabled = false;
+    byId('btnDefend').disabled = false;
+    byId('btnNext').style.display = 'none';
+
+    if (mode === 'league') {
+      if (!leagueTeams.length) initLeague();
+      renderLeagueTable();
+      byId('cupStage').textContent = leagueFinished ? 'Lig Tamamlandı' : `Hafta ${leagueWeek + 1} / ${leagueFixtures.length}`;
+      const myPair = leagueFixtures[leagueWeek]?.find(p => p[0] === 0 || p[1] === 0);
+      const isHome = myPair ? myPair[0] === 0 : true;
+      const oppId = myPair ? (isHome ? myPair[1] : myPair[0]) : 1;
+      const opp = leagueTeams.find(t => t.id === oppId);
+      byId('oppInfo').textContent = leagueFinished
+        ? (clFinalPlayed ? 'ŞL Finali oynandı' : 'ŞL Finali için butona bas')
+        : `${isHome ? 'İç Saha' : 'Deplasman'}: ${opp.name} (OVR ${opp.ovr})`;
+      byId('scoreBoard').textContent = '0 - 0';
+      byId('btnSim').textContent = 'Haftayı Oyna';
+      byId('btnSim').style.display = leagueFinished ? 'none' : 'inline-flex';
+      byId('btnSim').disabled = leagueFinished;
+      byId('btnSimAll').disabled = leagueFinished;
+      return;
+    }
+
+    updateBracket();
+    const opp = OPPONENTS[Math.min(matchIdx, OPPONENTS.length - 1)];
+    byId('cupStage').textContent = opp.stage;
+    byId('oppInfo').textContent = `Rakip: ${opp.name} (OVR ${opp.ovr})`;
+    byId('scoreBoard').textContent = '0 - 0';
+    byId('btnSim').textContent = 'Maçı Başlat';
+    byId('btnSim').style.display = cupEliminated || wins >= OPPONENTS.length ? 'none' : 'inline-flex';
+    byId('btnSim').disabled = cupEliminated || wins >= OPPONENTS.length;
+  }
+
+  function playLeagueWeek(silent = false) {
+    if (leagueFinished) return;
+    const press = tactic === 'press' ? 4 : 0;
+    const counter = tactic === 'counter' ? 1 : 0;
+    const def = tactic === 'defend' ? 1 : 0;
+    const pairs = leagueFixtures[leagueWeek];
+    const log = byId('matchLog');
+    if (!silent) log.innerHTML += `<div style="color:#4CAF50;font-weight:800;margin-top:6px">▶ Hafta ${leagueWeek + 1}</div>`;
+
+    pairs.forEach(([idA, idB]) => {
+      const a = leagueTeams.find(t => t.id === idA);
+      const b = leagueTeams.find(t => t.id === idB);
+      const modA = (a.isMe ? press + counter * 6 : 0) + 1; // hafif ev sahibi avantajı
+      const modB = b.isMe ? press + counter * 6 : 0;
+      let [gA, gB] = simScore(a.ovr, b.ovr, modA, modB);
+      if (b.isMe && def) gA = Math.max(0, gA - 1);
+      if (a.isMe && def) gB = Math.max(0, gB - 1);
+
+      a.p++; b.p++;
+      a.gf += gA; a.ga += gB;
+      b.gf += gB; b.ga += gA;
+      if (gA > gB) { a.w++; b.l++; a.pts += 3; a.form.push('G'); b.form.push('M'); }
+      else if (gB > gA) { b.w++; a.l++; b.pts += 3; b.form.push('G'); a.form.push('M'); }
+      else { a.d++; b.d++; a.pts += 1; b.pts += 1; a.form.push('B'); b.form.push('B'); }
+
+      if (a.isMe || b.isMe) {
+        const myG = a.isMe ? gA : gB;
+        const opG = a.isMe ? gB : gA;
+        const opName = a.isMe ? b.name : a.name;
+        for (let i = 0; i < myG; i++) pickScorer();
+        byId('scoreBoard').textContent = `${myG} - ${opG}`;
+        if (!silent) log.innerHTML += `<div><b>Senin Kadron ${myG}-${opG} ${opName}</b></div>`;
+      }
+    });
+
+    leagueWeek++;
+    renderLeagueTable();
+    if (leagueWeek >= leagueFixtures.length) {
+      leagueFinished = true;
+      const sorted = leagueTeams.slice().sort((a, b) => (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)));
+      const rank = sorted.findIndex(t => t.isMe) + 1;
+      const me = sorted.find(t => t.isMe);
+      seasonScore = (9 - rank) * 260 + me.pts * 45 + Math.max(0, me.gf - me.ga) * 30;
+      best = Math.max(best, seasonScore);
+      localStorage.setItem('gp_draft_best', String(best));
+      byId('bestVal').textContent = best;
+      log.innerHTML += `<div style="color:#ffd54f;font-weight:900;margin-top:8px">🏁 Lig Bitti! Sıra: #${rank} • Puan: ${me.pts} • Skor: ${seasonScore}</div>`;
+    }
+    log.scrollTop = log.scrollHeight;
+    updateCupHeader();
+  }
+
+  function playClFinal() {
+    if (!leagueFinished || clFinalPlayed) return;
+    clFinalPlayed = true;
+    const clBtn = byId('btnClFinal');
+    clBtn.disabled = true;
+
+    const press = tactic === 'press' ? 4 : 0;
+    const counter = tactic === 'counter' ? 1 : 0;
+    const def = tactic === 'defend' ? 1 : 0;
+    const [myG, opG] = simScore(calcOvr(), 92, press + counter * 8, def * 8);
+    for (let i = 0; i < myG; i++) pickScorer();
+    byId('scoreBoard').textContent = `${myG} - ${opG}`;
+    const log = byId('matchLog');
+    const won = myG > opG || (myG === opG && Math.random() < 0.55);
+    log.innerHTML += `<div style="color:#ffd54f;font-weight:900;margin-top:8px">⭐ ŞL Finali: Senin Kadron ${myG}-${opG} Dünya Şampiyonlar XI — ${won ? 'KUPA SENİN!' : 'Kupa rakibe gitti.'}</div>`;
+    log.scrollTop = log.scrollHeight;
+    if (won) {
+      const total = seasonScore + 600;
+      best = Math.max(best, total);
+      localStorage.setItem('gp_draft_best', String(best));
+      byId('bestVal').textContent = best;
+    }
+    byId('oppInfo').textContent = 'ŞL Finali oynandı';
+  }
+
+  function playKnockoutMatch() {
+    if (simTimer || cupEliminated || wins >= OPPONENTS.length) return;
+    const opp = OPPONENTS[matchIdx];
+    const press = tactic === 'press' ? 4 : 0;
+    const counter = tactic === 'counter' ? 1 : 0;
+    const def = tactic === 'defend' ? 1 : 0;
+    const [myGoals, oppGoals] = simScore(calcOvr(), opp.ovr, press + counter * 8, def * 8);
+    const gk = squad.find(s => s.slot === 'KL')?.player.name || 'Kaleci';
+
+    const events = [];
+    for (let i = 0; i < myGoals; i++) {
+      const scorer = pickScorer();
+      events.push({ min: 8 + Math.floor(Math.random() * 80), type: 'my', text: `⚽ ${scorer} ağları havalandırdı!` });
+    }
+    for (let i = 0; i < oppGoals; i++) events.push({ min: 8 + Math.floor(Math.random() * 80), type: 'opp', text: `🥅 ${opp.name} golü buldu.` });
+    events.push({ min: 15 + Math.floor(Math.random() * 35), type: 'info', text: `🧤 ${gk} kritik bir kurtarış yaptı!` });
+    events.sort((a, b) => a.min - b.min);
+
+    const log = byId('matchLog');
+    log.innerHTML = `<div style="color:#4CAF50;font-weight:800">▶ ${opp.stage}: Senin Kadron vs ${opp.name} başladı!</div>`;
+    ['btnSim', 'btnPress', 'btnCounter', 'btnDefend'].forEach(id => { byId(id).disabled = true; });
+
+    let mScore = 0, oScore = 0, idx = 0;
+    byId('scoreBoard').textContent = '0 - 0';
+    simTimer = setInterval(() => {
+      if (idx < events.length) {
+        const ev = events[idx++];
+        if (ev.type === 'my') mScore++;
+        if (ev.type === 'opp') oScore++;
+        byId('scoreBoard').textContent = `${mScore} - ${oScore}`;
+        log.innerHTML += `<div><b>${ev.min}'</b> ${ev.text}</div>`;
+        log.scrollTop = log.scrollHeight;
+        return;
+      }
+      clearInterval(simTimer);
+      simTimer = null;
+      const won = mScore > oScore || (mScore === oScore && Math.random() < 0.55);
+      if (mScore > oScore) log.innerHTML += `<div style="color:#4CAF50;font-weight:800">✅ Maç bitti! ${mScore}-${oScore} ile tur atladın.</div>`;
+      else if (mScore === oScore) log.innerHTML += `<div style="color:#ffd54f;font-weight:800">${won ? `🎯 Penaltılarda ${gk} devleşti, tur atladın!` : '❌ Penaltılarda elendin!'} (${mScore}-${oScore})</div>`;
+      else log.innerHTML += `<div style="color:#e53935;font-weight:800">❌ Maç bitti! ${mScore}-${oScore} ile elendin.</div>`;
+
+      if (won) {
+        wins++;
+        matchIdx++;
+        if (matchIdx < OPPONENTS.length) {
+          updateBracket();
+          byId('btnNext').style.display = 'inline-flex';
+        } else {
+          updateBracket();
+          const score = wins * 400 + calcOvr() * 14;
+          best = Math.max(best, score);
+          localStorage.setItem('gp_draft_best', String(best));
+          byId('bestVal').textContent = best;
+          byId('btnSim').style.display = 'none';
+          log.innerHTML += `<div style="color:#ffd54f;font-weight:900;font-size:1.1rem;margin-top:8px">🏆 TURNUVA ŞAMPİYONU! Puan: ${score}</div>`;
+        }
+      } else {
+        cupEliminated = true;
+        updateBracket();
+        const score = wins * 400 + calcOvr() * 10;
+        best = Math.max(best, score);
+        localStorage.setItem('gp_draft_best', String(best));
+        byId('bestVal').textContent = best;
+        byId('btnSim').style.display = 'none';
+        log.innerHTML += `<div style="color:#aaa;margin-top:6px">Turnuva sona erdi • Galibiyet: ${wins}/4 • Puan: ${score}</div>`;
+      }
+      log.scrollTop = log.scrollHeight;
+    }, 420);
+  }
+
+  function resetDraft() {
+    if (simTimer) clearInterval(simTimer);
+    round = 0; squad = []; matchIdx = 0; wins = 0; tactic = 'std'; cupEliminated = false;
+    leagueTeams = []; leagueFixtures = []; leagueWeek = 0; leagueFinished = false;
+    clFinalPlayed = false; seasonScore = 0;
+    goalsByPlayer = {};
+    byId('cupPanel').style.display = 'none';
+    byId('draftPanel').style.display = 'block';
+    syncModeButtons();
+    syncTacticButtons();
+    renderSquad();
+    renderDraftRound();
+  }
+
+  document.querySelectorAll('.filter-box button[data-club]').forEach(btn => {
+    btn.onclick = () => { clubFilter = btn.dataset.club; syncClubButtons(); renderDraftRound(); };
+  });
+  sel.onchange = () => { clubFilter = sel.value; syncClubButtons(); renderDraftRound(); };
+  byId('clubSearch').oninput = e => { searchTerm = e.target.value; renderDraftRound(); };
+
+  byId('modeKnockout').onclick = () => {
+    mode = 'knockout';
+    syncModeButtons();
+    if (byId('cupPanel').style.display !== 'none') updateCupHeader();
+  };
+  byId('modeLeague').onclick = () => {
+    mode = 'league';
+    syncModeButtons();
+    if (byId('cupPanel').style.display !== 'none') {
+      if (!leagueTeams.length && squad.length === SLOTS.length) initLeague();
+      updateCupHeader();
+    }
+  };
+
+  byId('btnAuto').onclick = () => {
+    while (round < SLOTS.length) {
+      const p = shuffle(poolForSlot(SLOTS[round]))[0];
+      if (!p) break;
+      squad.push({ slot: SLOTS[round], player: p });
+      round++;
+    }
+    renderSquad();
+    renderDraftRound();
+  };
+  byId('btnStartCup').onclick = () => {
+    if (squad.length < SLOTS.length) return;
+    matchIdx = 0; wins = 0; cupEliminated = false; goalsByPlayer = {};
+    if (mode === 'league') initLeague();
+    byId('draftPanel').style.display = 'none';
+    byId('cupPanel').style.display = 'block';
+    byId('matchLog').innerHTML = '';
+    updateCupHeader();
+  };
+  byId('btnSim').onclick = () => (mode === 'league' ? playLeagueWeek(false) : playKnockoutMatch());
+  byId('btnSimAll').onclick = () => {
+    while (!leagueFinished) playLeagueWeek(true);
+  };
+  byId('btnClFinal').onclick = playClFinal;
+  byId('btnNext').onclick = updateCupHeader;
+  document.querySelectorAll('[data-tactic]').forEach(btn => {
+    btn.onclick = () => {
+      tactic = btn.dataset.tactic;
+      syncTacticButtons();
+      const notes = {
+        press: '⚡ Yüksek Pres aktif (+4 OVR)',
+        counter: '🚀 Hızlı Kontra aktif (+Gol eğilimi)',
+        defend: '🛡️ Savunmaya Kapan aktif (-Rakip gol)'
+      };
+      byId('tacticNote').textContent = notes[tactic] || 'Standart';
+    };
+  });
+  byId('btnReset').onclick = resetDraft;
+
+  try {
+    resetDraft();
+  } catch (err) {
+    byId('pickCards').innerHTML = `<div class="err">Script hatası: ${err.message}</div>`;
+  }
+})();
+</script>
+</body>
+</html>
