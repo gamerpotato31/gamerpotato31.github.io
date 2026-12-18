@@ -193,7 +193,7 @@
             <h1>Gamer Potato Arcade</h1>
             <p class="subtitle">Arcade portalına hoş geldiniz! Oynamak istediğiniz oyunu seçin.</p>
             <div class="status-bar">
-                <span>Toplam Oyun: <strong>16</strong></span>
+                <span>Toplam Oyun: <strong>17</strong></span>
                 <span>•</span>
                 <span>Son Oynanan: <strong id="lastPlayed">Henüz yok</strong></span>
                 <span>•</span>
@@ -207,7 +207,7 @@
         </div>
 
         <div class="filters">
-            <button type="button" class="filter-btn active" data-filter="all">Tümü (16)</button>
+            <button type="button" class="filter-btn active" data-filter="all">Tümü (17)</button>
             <button type="button" class="filter-btn" data-filter="fav">Favoriler ★</button>
             <button type="button" class="filter-btn" data-filter="arcade">Arcade &amp; Aksiyon</button>
             <button type="button" class="filter-btn" data-filter="tycoon">Tycoon &amp; Yönetim</button>
@@ -222,6 +222,10 @@
             <div class="game-card" data-id="w" data-cat="arcade" data-title="Dino Oyunu">
                 <div><div class="card-top"><span class="tag">Arcade</span><button type="button" class="fav-btn">☆</button></div><div class="game-title">Dino Oyunu</div><p class="game-desc">Kaktüslerin üzerinden atla, hızlandıkça reflekslerini konuştur.</p></div>
                 <a href="w.html" class="btn">Oyna</a>
+            </div>
+            <div class="game-card" data-id="draft" data-cat="arcade" data-title="Gerçek Kadro Draft">
+                <div><div class="card-top"><span class="tag">Futbol Draft</span><button type="button" class="fav-btn">☆</button></div><div class="game-title">Gerçek Kadro Draft</div><p class="game-desc">30 kulüp havuzundan kadro kur, lig ve turnuva maçlarına çık.</p></div>
+                <a href="draft.html" class="btn">Oyna</a>
             </div>
             <div class="game-card" data-id="e" data-cat="arcade" data-title="Ornitorenk Run">
                 <div><div class="card-top"><span class="tag">Koşu &amp; Refleks</span><button type="button" class="fav-btn">☆</button></div><div class="game-title">Ornitorenk Run</div><p class="game-desc">Ornitorenk ile engelleri aşarak durmadan ileri koş.</p></div>
@@ -343,48 +347,4 @@
                         var idx = favs.indexOf(id);
                         if (idx === -1) favs.push(id); else favs.splice(idx, 1);
                         try { localStorage.setItem('gp_favorites', JSON.stringify(favs)); } catch (e) {}
-                        syncFavs();
-                        applyFilter();
-                    });
-                }
-
-                if (playBtn) {
-                    playBtn.addEventListener('click', function () {
-                        try { localStorage.setItem('gp_last_played', title); } catch (e) {}
-                        if (lastPlayedEl) lastPlayedEl.textContent = title;
-                    });
-                }
-            });
-
-            filterBtns.forEach(function (btn) {
-                btn.addEventListener('click', function () {
-                    filterBtns.forEach(function (b) { b.classList.remove('active'); });
-                    btn.classList.add('active');
-                    activeFilter = btn.getAttribute('data-filter');
-                    applyFilter();
-                });
-            });
-
-            if (searchInput) {
-                searchInput.addEventListener('input', applyFilter);
-            }
-
-            if (randomBtn) {
-                randomBtn.addEventListener('click', function () {
-                    var visible = cards.filter(function (c) { return !c.classList.contains('hidden'); });
-                    var pool = visible.length ? visible : cards;
-                    if (!pool.length) return;
-                    var chosen = pool[Math.floor(Math.random() * pool.length)];
-                    var title = chosen.getAttribute('data-title');
-                    var link = chosen.querySelector('.btn');
-                    var href = link ? link.getAttribute('href') : '';
-                    try { localStorage.setItem('gp_last_played', title); } catch (e) {}
-                    if (href) window.location.href = href;
-                });
-            }
-
-            syncFavs();
-        })();
-    </script>
-</body>
-</html>
+                        
