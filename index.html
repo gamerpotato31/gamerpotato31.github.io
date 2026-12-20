@@ -291,60 +291,115 @@
     </div>
 
     <script>
-        (function () {
-            var grid = document.getElementById('gamesGrid');
-            var cards = Array.prototype.slice.call(grid.querySelectorAll('.game-card'));
-            var searchInput = document.getElementById('searchInput');
-            var filterBtns = Array.prototype.slice.call(document.querySelectorAll('.filter-btn'));
-            var lastPlayedEl = document.getElementById('lastPlayed');
-            var debugInfo = document.getElementById('debugInfo');
-            var randomBtn = document.getElementById('randomBtn');
-            var activeFilter = 'all';
-            var favs = [];
-
-            if (debugInfo) debugInfo.textContent = 'Kart: ' + cards.length;
-
+        document.addEventListener('DOMContentLoaded', function () {
             try {
-                favs = JSON.parse(localStorage.getItem('gp_favorites') || '[]');
-                var saved = localStorage.getItem('gp_last_played');
-                if (saved && lastPlayedEl) lastPlayedEl.textContent = saved;
-            } catch (e) {}
+                var grid = document.getElementById('gamesGrid');
+                var searchInput = document.getElementById('searchInput');
+                var lastPlayedEl = document.getElementById('lastPlayed');
+                var debugInfo = document.getElementById('debugInfo');
+                var randomBtn = document.getElementById('randomBtn');
+                var filterBtns = Array.from(document.querySelectorAll('.filter-btn'));
+                var cards = grid ? Array.from(grid.querySelectorAll('.game-card')) : [];
+                var activeFilter = 'all';
+                var favs = [];
 
-            function syncFavs() {
+                if (debugInfo) debugInfo.textContent = 'Kart: ' + cards.length;
+
+                try {
+                    var parsed = JSON.parse(localStorage.getItem('gp_favorites') || '[]');
+                    favs = Array.isArray(parsed) ? parsed : [];
+                    var saved = localStorage.getItem('gp_last_played');
+                    if (saved && lastPlayedEl) lastPlayedEl.textContent = saved;
+                } catch (e) {
+                    favs = [];
+                }
+
+                function syncFavs() {
+                    cards.forEach(function (card) {
+                        var id = card.getAttribute('data-id');
+                        var btn = card.querySelector('.fav-btn');
+                        if (!btn) return;
+                        var isFav = favs.indexOf(id) !== -1;
+                        btn.classList.toggle('active', isFav);
+                        btn.textContent = isFav ? '★' : '☆';
+                    });
+                }
+
+                function applyFilter() {
+                    var q = searchInput ? searchInput.value.trim().toLowerCase() : '';
+                    cards.forEach(function (card) {
+                        var id = card.getAttribute('data-id');
+                        var cat = card.getAttribute('data-cat');
+                        var txt = (card.textContent || '').toLowerCase();
+                        var okSearch = !q || txt.indexOf(q) !== -1;
+                        var okCat = activeFilter === 'all' ||
+                            (activeFilter === 'fav' && favs.indexOf(id) !== -1) ||
+                            cat === activeFilter;
+                        card.classList.toggle('hidden', !(okSearch && okCat));
+                    });
+                }
+
                 cards.forEach(function (card) {
                     var id = card.getAttribute('data-id');
-                    var btn = card.querySelector('.fav-btn');
-                    if (!btn) return;
-                    var isFav = favs.indexOf(id) !== -1;
-                    btn.className = 'fav-btn' + (isFav ? ' active' : '');
-                    btn.textContent = isFav ? '★' : '☆';
+                    var title = card.getAttribute('data-title');
+                    var favBtn = card.querySelector('.fav-btn');
+                    var playBtn = card.querySelector('.btn');
+
+                    if (favBtn) {
+                        favBtn.addEventListener('click', function (e) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            var idx = favs.indexOf(id);
+                            if (idx === -1) favs.push(id);
+                            else favs.splice(idx, 1);
+                            try { localStorage.setItem('gp_favorites', JSON.stringify(favs)); } catch (err) {}
+                            syncFavs();
+                            applyFilter();
+                        });
+                    }
+
+                    if (playBtn) {
+                        playBtn.addEventListener('click', function () {
+                            try { localStorage.setItem('gp_last_played', title); } catch (err) {}
+                            if (lastPlayedEl) lastPlayedEl.textContent = title;
+                        });
+                    }
                 });
-            }
 
-            function applyFilter() {
-                var q = searchInput ? searchInput.value.trim().toLowerCase() : '';
-                cards.forEach(function (card) {
-                    var id = card.getAttribute('data-id');
-                    var cat = card.getAttribute('data-cat');
-                    var txt = card.textContent.toLowerCase();
-                    var okSearch = !q || txt.indexOf(q) !== -1;
-                    var okCat = activeFilter === 'all' ||
-                        (activeFilter === 'fav' && favs.indexOf(id) !== -1) ||
-                        cat === activeFilter;
-                    if (okSearch && okCat) card.classList.remove('hidden');
-                    else card.classList.add('hidden');
+                filterBtns.forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        filterBtns.forEach(function (b) { b.classList.remove('active'); });
+                        btn.classList.add('active');
+                        activeFilter = btn.getAttribute('data-filter') || 'all';
+                        applyFilter();
+                    });
                 });
+
+                if (searchInput) {
+                    searchInput.addEventListener('input', applyFilter);
+                }
+
+                if (randomBtn) {
+                    randomBtn.addEventListener('click', function () {
+                        var visible = cards.filter(function (c) { return !c.classList.contains('hidden'); });
+                        var pool = visible.length ? visible : cards;
+                        if (!pool.length) return;
+                        var chosen = pool[Math.floor(Math.random() * pool.length)];
+                        var title = chosen.getAttribute('data-title');
+                        var link = chosen.querySelector('.btn');
+                        var href = link ? link.getAttribute('href') : '';
+                        try { localStorage.setItem('gp_last_played', title); } catch (err) {}
+                        if (href) window.location.href = href;
+                    });
+                }
+
+                syncFavs();
+                applyFilter();
+            } catch (err) {
+                var dbg = document.getElementById('debugInfo');
+                if (dbg) dbg.textContent = 'Hata: ' + err.message;
             }
-
-            cards.forEach(function (card) {
-                var id = card.getAttribute('data-id');
-                var title = card.getAttribute('data-title');
-                var favBtn = card.querySelector('.fav-btn');
-                var playBtn = card.querySelector('.btn');
-
-                if (favBtn) {
-                    favBtn.addEventListener('click', function () {
-                        var idx = favs.indexOf(id);
-                        if (idx === -1) favs.push(id); else favs.splice(idx, 1);
-                        try { localStorage.setItem('gp_favorites', JSON.stringify(favs)); } catch (e) {}
-                        
+        });
+    </script>
+</body>
+</html>
